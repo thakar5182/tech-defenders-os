@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='tdos-shell-v7';
+const CACHE='tdos-shell-v8';
 const SHELL=['/app.html','/js/core.js','/assets/tech-defenders-logo.webp'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

@@ -33,3 +33,16 @@ qa-output
 qa-live
 public/js/core.bak
 public/js/core_backup.js
+
+n2-test.js
+playwright-test.spec.js
+test_playwright.spec.js
+test_login.js
+testlogin.js
+verify_test.js
+test_output.txt
+test_p0.txt
+test_phase0.txt
+testfile.txt
+all_tests.txt
+build_catalog.py

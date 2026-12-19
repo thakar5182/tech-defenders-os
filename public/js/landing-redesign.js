@@ -13,11 +13,11 @@
   function applyParallax(y) {
     if (!heroFrame) return;
     if (reduceMotion || window.innerWidth <= 1040) {
-      heroFrame.style.transform = '';
+      heroFrame.style.removeProperty('--hero-shift');
       return;
     }
     const offset = Math.max(-1, Math.min(1, y / 650));
-    heroFrame.style.transform = `translate3d(0, ${(offset * 12).toFixed(2)}px, 0)`;
+    heroFrame.style.setProperty('--hero-shift', `${(offset * 12).toFixed(2)}px`);
   }
 
   let ticking = false;

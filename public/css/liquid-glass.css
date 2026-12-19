@@ -1,0 +1,631 @@
+/* ==========================================================================
+   Tech Defenders One — Liquid Glass material layer
+   Loaded after every other stylesheet on landing, login and the OS.
+   Visual-only: no layout, token, theme or behaviour changes.
+
+   The material is built from five physical cues instead of a flat translucent
+   fill:
+     1. transmission   — backdrop blur + saturation + SVG refraction (url filter)
+     2. body tint      — multi-stop translucent gradient (crown / belly / floor)
+     3. edge light     — conic rim painted through a masked pseudo-element
+     4. depth          — inner top specular, inner floor shade, ambient shadow
+     5. live light     — pointer-follow specular + GPU sheen sweep + drifting
+                         ambient orbs behind the glass
+   ========================================================================== */
+
+:root {
+  --lg-blur: 22px;
+  --lg-blur-sm: 14px;
+  --lg-sat: 1.65;
+  --lg-bright: 1.05;
+
+  --lg-tint:
+    linear-gradient(152deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .22) 30%,
+      rgba(255, 255, 255, .10) 52%, rgba(255, 255, 255, .26) 74%, rgba(255, 255, 255, .6) 100%);
+  --lg-tint-strong:
+    linear-gradient(152deg, rgba(255, 255, 255, .84) 0%, rgba(255, 255, 255, .44) 30%,
+      rgba(255, 255, 255, .34) 52%, rgba(255, 255, 255, .46) 74%, rgba(255, 255, 255, .78) 100%);
+  --lg-light:
+    radial-gradient(440px circle at var(--mx, 50%) var(--my, -45%),
+      rgba(255, 255, 255, .72), rgba(255, 255, 255, .18) 38%, rgba(255, 255, 255, 0) 66%);
+  --lg-rim:
+    conic-gradient(from 208deg at 50% 50%,
+      rgba(255, 255, 255, 1) 0deg, rgba(255, 255, 255, .32) 48deg, rgba(217, 179, 106, .78) 118deg,
+      rgba(255, 255, 255, .22) 186deg, rgba(17, 17, 17, .18) 248deg, rgba(255, 255, 255, .82) 316deg,
+      rgba(255, 255, 255, 1) 360deg);
+  --lg-depth:
+    inset 0 1.5px 0 rgba(255, 255, 255, .98),
+    inset 0 0 0 1px rgba(255, 255, 255, .34),
+    inset 0 26px 40px -30px rgba(255, 255, 255, .95),
+    inset 0 -30px 46px -32px rgba(17, 17, 17, .28);
+  --lg-outer:
+    0 0 0 1px rgba(255, 255, 255, .42),
+    0 44px 84px -42px rgba(28, 23, 12, .52),
+    0 16px 30px -20px rgba(28, 23, 12, .3);
+  --lg-sweep:
+    linear-gradient(108deg, transparent 38%, rgba(255, 255, 255, .6) 49%, rgba(255, 255, 255, .14) 53%, transparent 64%);
+  --lg-refract: url(#lg-refract);
+  --lg-refract-lg: url(#lg-refract-lg);
+}
+
+[data-theme="dark"] {
+  --lg-tint:
+    linear-gradient(152deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, .05) 30%,
+      rgba(255, 255, 255, .02) 52%, rgba(255, 255, 255, .07) 74%, rgba(255, 255, 255, .13) 100%);
+  --lg-tint-strong:
+    linear-gradient(152deg, rgba(46, 46, 43, .88) 0%, rgba(34, 34, 32, .72) 32%,
+      rgba(30, 30, 28, .7) 54%, rgba(36, 36, 33, .76) 76%, rgba(48, 48, 45, .9) 100%);
+  --lg-light:
+    radial-gradient(440px circle at var(--mx, 50%) var(--my, -45%),
+      rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 38%, rgba(255, 255, 255, 0) 66%);
+  --lg-rim:
+    conic-gradient(from 208deg at 50% 50%,
+      rgba(255, 255, 255, .72) 0deg, rgba(255, 255, 255, .12) 48deg, rgba(217, 179, 106, .62) 118deg,
+      rgba(255, 255, 255, .08) 186deg, rgba(0, 0, 0, .45) 248deg, rgba(255, 255, 255, .5) 316deg,
+      rgba(255, 255, 255, .72) 360deg);
+  --lg-depth:
+    inset 0 1.5px 0 rgba(255, 255, 255, .28),
+    inset 0 0 0 1px rgba(255, 255, 255, .07),
+    inset 0 26px 40px -30px rgba(255, 255, 255, .16),
+    inset 0 -30px 46px -32px rgba(0, 0, 0, .62);
+  --lg-outer:
+    0 0 0 1px rgba(255, 255, 255, .08),
+    0 46px 90px -42px rgba(0, 0, 0, .82),
+    0 16px 30px -20px rgba(0, 0, 0, .62);
+  --lg-sweep:
+    linear-gradient(108deg, transparent 38%, rgba(255, 255, 255, .26) 49%, rgba(255, 255, 255, .06) 53%, transparent 64%);
+}
+
+/* Ambient light behind the glass: the orbs are what the material transmits and
+   refracts, so they must be strong enough to read through a translucent body. */
+.lg-ambient {
+  --orb-gold: rgba(217, 179, 106, .3);
+  --orb-grey: rgba(17, 17, 17, .07);
+  --orb-warm: rgba(236, 231, 220, .85);
+}
+.landing .lg-ambient {
+  --orb-gold: rgba(217, 179, 106, .55);
+  --orb-grey: rgba(17, 17, 17, .1);
+  --orb-warm: rgba(232, 224, 208, .95);
+}
+[data-theme="dark"] .lg-ambient {
+  --orb-gold: rgba(217, 179, 106, .22);
+  --orb-grey: rgba(255, 255, 255, .06);
+  --orb-warm: rgba(91, 227, 91, .06);
+}
+
+/* ==========================================================================
+   Shared primitives
+   ========================================================================== */
+
+.lg-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.lg-ambient i {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+  animation: lgDrift 26s cubic-bezier(.45, 0, .25, 1) infinite alternate;
+}
+.lg-ambient i:nth-child(1) {
+  top: -18vh; right: -10vw; width: 62vw; height: 62vw;
+  background: radial-gradient(closest-side, var(--orb-gold), transparent 72%);
+}
+.lg-ambient i:nth-child(2) {
+  bottom: -24vh; left: -14vw; width: 58vw; height: 58vw;
+  background: radial-gradient(closest-side, var(--orb-grey), transparent 72%);
+  animation-duration: 32s;
+  animation-delay: -6s;
+}
+.lg-ambient i:nth-child(3) {
+  top: 34vh; left: 28vw; width: 44vw; height: 44vw;
+  background: radial-gradient(closest-side, var(--orb-warm), transparent 70%);
+  animation-duration: 38s;
+  animation-delay: -14s;
+}
+.lg-ambient i:nth-child(4) {
+  bottom: 8vh; right: 12vw; width: 36vw; height: 36vw;
+  background: radial-gradient(closest-side, var(--orb-gold), transparent 70%);
+  animation-duration: 30s;
+  animation-delay: -20s;
+}
+@keyframes lgDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-4vw, 3vh, 0) scale(1.12); }
+}
+
+/* ==========================================================================
+   Landing — liquid glass surfaces
+   ========================================================================== */
+
+.landing .site-header .header-inner,
+.landing .hero-frame,
+.landing .float-card,
+.landing .float-chip,
+.landing .capability-strip,
+.landing .hero-eyebrow,
+.landing .browser-frame,
+.landing .feature-tabs,
+.landing .feature-panel,
+.landing .module-card,
+.landing .solution-card:not(.is-featured),
+.landing .integration-card,
+.landing .video-card,
+.landing .faq-contact-card,
+.landing .map-card,
+.landing .demo-snapshot,
+.landing .mobile-menu {
+  background: var(--lg-light), var(--lg-tint);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow: var(--lg-depth), var(--lg-outer);
+  border-color: rgba(255, 255, 255, .55);
+}
+
+/* Dense data surfaces keep a slightly more opaque body for readability */
+.landing .feature-panel,
+.landing .video-card,
+.landing .demo-snapshot {
+  background: var(--lg-light), var(--lg-tint-strong);
+}
+
+/* Refraction tier — leaf surfaces only, so no glass child sits inside a
+   backdrop root (a nested backdrop-filter would stop seeing the page). */
+html.lg-refract .landing .site-header .header-inner,
+html.lg-refract .landing .float-card,
+html.lg-refract .landing .float-chip,
+html.lg-refract .landing .capability-strip,
+html.lg-refract .landing .hero-eyebrow,
+html.lg-refract .landing .module-card,
+html.lg-refract .landing .solution-card:not(.is-featured),
+html.lg-refract .landing .integration-card,
+html.lg-refract .landing .faq-contact-card,
+html.lg-refract .landing .map-card,
+html.lg-refract .landing .mobile-menu {
+  -webkit-backdrop-filter: var(--lg-refract) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: var(--lg-refract) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+}
+html.lg-refract .landing .hero-frame,
+html.lg-refract .landing .browser-frame,
+html.lg-refract .landing .feature-panel,
+html.lg-refract .landing .video-card,
+html.lg-refract .landing .demo-snapshot {
+  -webkit-backdrop-filter: var(--lg-refract-lg) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: var(--lg-refract-lg) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+}
+
+/* Positioning needed by the rim pseudo-element */
+.landing .site-header .header-inner,
+.landing .hero-eyebrow,
+.landing .feature-panel,
+.landing .integration-card,
+.landing .video-card,
+.landing .faq-contact-card,
+.landing .map-card,
+.landing .demo-snapshot,
+.landing .menu-btn { position: relative; }
+
+/* Directional rim light */
+.landing .site-header .header-inner::before,
+.landing .hero-frame::before,
+.landing .float-card::before,
+.landing .float-chip::before,
+.landing .capability-strip::before,
+.landing .hero-eyebrow::before,
+.landing .browser-frame::before,
+.landing .feature-tabs::before,
+.landing .feature-panel::before,
+.landing .solution-card:not(.is-featured)::before,
+.landing .integration-card::before,
+.landing .video-card::before,
+.landing .faq-contact-card::before,
+.landing .map-card::before,
+.landing .demo-snapshot::before,
+.landing .mobile-menu::before,
+.landing .module-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Liquid sheen sweep — only where the surface already clips its children */
+.landing .hero-frame::after,
+.landing .browser-frame::after,
+.landing .solution-card:not(.is-featured)::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -70%;
+  right: auto;
+  width: 240%;
+  border-radius: 0;
+  padding: 0;
+  background: var(--lg-sweep);
+  -webkit-mask: none;
+  mask: none;
+  transform: translate3d(-46%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform, opacity;
+  animation: lgSweep 10s cubic-bezier(.45, 0, .2, 1) infinite;
+}
+.landing .solution-card:not(.is-featured)::after { animation-delay: -6s; }
+.landing .browser-frame::after { animation-delay: -1.5s; }
+
+@keyframes lgSweep {
+  0% { transform: translate3d(-46%, 0, 0); opacity: 0; }
+  6% { opacity: .85; }
+  38% { transform: translate3d(46%, 0, 0); opacity: .85; }
+  46% { transform: translate3d(46%, 0, 0); opacity: 0; }
+  100% { transform: translate3d(46%, 0, 0); opacity: 0; }
+}
+
+/* Section canvases stay white but let the ambient light through the glass */
+.landing .section,
+.landing .hero { background-color: transparent; }
+
+/* ==========================================================================
+   Login — liquid glass surfaces
+   ========================================================================== */
+
+.login-card,
+.preview-frame,
+.preview-float,
+.showcase-footer {
+  background: var(--lg-light), var(--lg-tint-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow: var(--lg-depth), var(--lg-outer);
+  border-color: rgba(255, 255, 255, .6);
+}
+html.lg-refract .login-card,
+html.lg-refract .preview-float,
+html.lg-refract .showcase-footer {
+  -webkit-backdrop-filter: var(--lg-refract-lg) blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: var(--lg-refract-lg) blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+}
+
+/* The login card already uses both pseudo-elements, so its rim is painted as a
+   gradient border instead of a masked pseudo-element. */
+.login-card {
+  border: 1px solid transparent;
+  background:
+    var(--lg-light) padding-box,
+    var(--lg-rim) border-box;
+  -webkit-background-clip: padding-box, border-box;
+  background-clip: padding-box, border-box;
+}
+.login-card::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -70%;
+  right: auto;
+  width: 240%;
+  border-radius: 0;
+  background: var(--lg-sweep);
+  transform: translate3d(-46%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform, opacity;
+  animation: lgSweep 11s cubic-bezier(.45, 0, .2, 1) infinite;
+}
+.preview-frame::before,
+.preview-float::before,
+.showcase-footer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+.preview-frame::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -70%;
+  right: auto;
+  width: 240%;
+  border-radius: 0;
+  background: var(--lg-sweep);
+  transform: translate3d(-46%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform, opacity;
+  animation: lgSweep 12s cubic-bezier(.45, 0, .2, 1) infinite;
+  animation-delay: -4s;
+}
+
+/* ==========================================================================
+   OS — liquid glass surfaces
+   ========================================================================== */
+
+.rail {
+  background: var(--lg-light), var(--lg-tint-strong);
+  -webkit-backdrop-filter: blur(26px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(26px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, .5), inset 0 1px 0 rgba(255, 255, 255, .7), 14px 0 40px -28px rgba(23, 20, 12, .32);
+}
+html.lg-refract .rail {
+  -webkit-backdrop-filter: var(--lg-refract-lg) blur(26px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: var(--lg-refract-lg) blur(26px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+}
+
+/* The topbar hosts floating glass children (dropdowns, search popover), so it
+   keeps a translucent gradient body without a backdrop filter — a filtered
+   ancestor would stop those children from seeing the page behind them. */
+.top {
+  background: var(--lg-tint);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .8), 0 14px 36px -30px rgba(23, 20, 12, .4);
+}
+
+.top .global-search,
+.top .top-pill,
+.top .top-circle,
+.top .user-pill,
+.top .org-chip {
+  background: var(--lg-light), var(--lg-tint);
+  box-shadow: var(--lg-depth), var(--lg-outer);
+  border-color: rgba(255, 255, 255, .55);
+}
+.top .top-pill,
+.top .top-circle,
+.top .user-pill,
+.top .org-chip { position: relative; }
+html.lg-refract .top .top-pill,
+html.lg-refract .top .top-circle,
+html.lg-refract .top .user-pill,
+html.lg-refract .top .org-chip {
+  -webkit-backdrop-filter: var(--lg-refract) blur(var(--lg-blur-sm)) saturate(var(--lg-sat));
+  backdrop-filter: var(--lg-refract) blur(var(--lg-blur-sm)) saturate(var(--lg-sat));
+}
+.top .global-search::before,
+.top .top-pill::before,
+.top .top-circle::before,
+.top .user-pill::before,
+.top .org-chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.card:not(.card-hero):not(.card-cream),
+.command-panel,
+.workspace-overview-hero,
+.workspace-app-card,
+.audit-note,
+.callout,
+.customer-workspace,
+.import-hero,
+.package-hero,
+.integration-hero,
+.automation-guide,
+.wa-shell {
+  position: relative;
+  background: var(--lg-light), var(--lg-tint-strong);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow: var(--lg-depth), var(--lg-outer);
+  border-color: rgba(255, 255, 255, .5);
+}
+.card:not(.card-hero):not(.card-cream)::before,
+.command-panel::before,
+.workspace-overview-hero::before,
+.workspace-app-card::before,
+.audit-note::before,
+.callout::before,
+.customer-workspace::before,
+.import-hero::before,
+.package-hero::before,
+.integration-hero::before,
+.automation-guide::before,
+.wa-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.kpi:not(.k-hero):not(.k-gold),
+.mercio-kpi-card:not(.is-hero),
+.workspace-kpi {
+  position: relative;
+  background: var(--lg-light), var(--lg-tint-strong);
+  -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow: var(--lg-depth), var(--lg-outer);
+  border-color: rgba(255, 255, 255, .5);
+}
+.kpi:not(.k-hero):not(.k-gold)::before,
+.mercio-kpi-card:not(.is-hero)::before,
+.workspace-kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Floating surfaces */
+.top .dropdown,
+.top .search-pop,
+.modal,
+.drawer {
+  background: var(--lg-light), var(--lg-tint-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow: var(--lg-depth), var(--lg-outer);
+  border-color: rgba(255, 255, 255, .55);
+}
+html.lg-refract .top .dropdown,
+html.lg-refract .top .search-pop,
+html.lg-refract .modal,
+html.lg-refract .drawer {
+  -webkit-backdrop-filter: var(--lg-refract-lg) blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: var(--lg-refract-lg) blur(30px) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+}
+.top .dropdown::before,
+.top .search-pop::before,
+.modal::before,
+.drawer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+.modal::after,
+.drawer::after,
+.top .dropdown::after,
+.top .search-pop::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -70%;
+  width: 240%;
+  border-radius: 0;
+  background: var(--lg-sweep);
+  transform: translate3d(-46%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform, opacity;
+  animation: lgSweep 12s cubic-bezier(.45, 0, .2, 1) infinite;
+}
+
+/* Form controls read as thin glass, not flat inputs */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  background: var(--lg-light), var(--lg-tint);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 -10px 16px -12px rgba(17, 17, 17, .18);
+}
+
+/* ==========================================================================
+   Responsive + performance guards
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  :root { --lg-blur: 18px; --lg-blur-sm: 12px; }
+}
+
+@media (max-width: 820px) {
+  /* Refraction and sweeps are desktop-only: they are the two expensive cues. */
+  html.lg-refract .landing .site-header .header-inner,
+  html.lg-refract .landing .float-card,
+  html.lg-refract .landing .float-chip,
+  html.lg-refract .landing .capability-strip,
+  html.lg-refract .landing .hero-eyebrow,
+  html.lg-refract .landing .module-card,
+  html.lg-refract .landing .solution-card:not(.is-featured),
+  html.lg-refract .landing .integration-card,
+  html.lg-refract .landing .faq-contact-card,
+  html.lg-refract .landing .map-card,
+  html.lg-refract .landing .mobile-menu,
+  html.lg-refract .landing .hero-frame,
+  html.lg-refract .landing .browser-frame,
+  html.lg-refract .landing .feature-panel,
+  html.lg-refract .landing .video-card,
+  html.lg-refract .landing .demo-snapshot,
+  html.lg-refract .login-card,
+  html.lg-refract .preview-float,
+  html.lg-refract .showcase-footer,
+  html.lg-refract .rail,
+  html.lg-refract .top .top-pill,
+  html.lg-refract .top .top-circle,
+  html.lg-refract .top .user-pill,
+  html.lg-refract .top .org-chip,
+  html.lg-refract .top .dropdown,
+  html.lg-refract .top .search-pop,
+  html.lg-refract .modal,
+  html.lg-refract .drawer {
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  }
+  .landing .hero-frame::after,
+  .landing .browser-frame::after,
+  .landing .solution-card:not(.is-featured)::after,
+  .login-card::after,
+  .preview-frame::after,
+  .modal::after,
+  .drawer::after,
+  .top .dropdown::after,
+  .top .search-pop::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-ambient i { animation: none; }
+  .landing .hero-frame::after,
+  .landing .browser-frame::after,
+  .landing .solution-card:not(.is-featured)::after,
+  .login-card::after,
+  .preview-frame::after,
+  .modal::after,
+  .drawer::after,
+  .top .dropdown::after,
+  .top .search-pop::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

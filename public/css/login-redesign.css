@@ -1,6 +1,6 @@
 /* ==========================================================================
    Tech Defenders One — Login page redesign
-   White canvas · ink typography · subtle gold accents · glass card
+   White canvas · ink typography · subtle gold accents · clean card
    ========================================================================== */
 
 :root {
@@ -204,7 +204,7 @@ button { font-family: inherit; }
   padding: 7px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, .82);
+  background: #fff;
   box-shadow: 0 4px 14px rgba(12, 12, 12, .04);
   font-size: 10.4px;
   font-weight: 700;
@@ -343,9 +343,7 @@ button { font-family: inherit; }
   padding: 10px 12px;
   border: 1px solid rgba(231, 226, 216, .95);
   border-radius: 13px;
-  background: rgba(255, 255, 255, .96);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: #fff;
   box-shadow: 0 16px 36px rgba(12, 12, 12, .13);
   animation: floatY 6.8s ease-in-out infinite;
 }
@@ -395,9 +393,7 @@ button { font-family: inherit; }
   padding: 38px 36px 30px;
   border: 1px solid rgba(255, 255, 255, .95);
   border-radius: 28px;
-  background: rgba(255, 255, 255, .86);
-  -webkit-backdrop-filter: blur(22px) saturate(1.1);
-  backdrop-filter: blur(22px) saturate(1.1);
+  background: #fff;
   box-shadow: 0 0 0 1px rgba(231, 226, 216, .78), 0 30px 80px rgba(22, 19, 13, .11), 0 6px 20px rgba(22, 19, 13, .04);
   animation: cardIn .9s .12s var(--ease) both;
 }
