@@ -3,271 +3,977 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tech Defenders OS | Business Command Centre</title>
+  <title>Tech Defenders One — One Platform. Complete Business Control.</title>
+  <meta name="description" content="Tech Defenders One is a unified business operating system for CRM, sales, purchase, finance, GST, inventory, HR, projects, service, marketing, WhatsApp, automation and reporting — one secure, role-governed workspace.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="author" content="Tech Defenders">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tech Defenders One">
+  <meta property="og:title" content="Tech Defenders One — One Platform. Complete Business Control.">
+  <meta property="og:description" content="Manage your entire business from one intelligent platform. CRM, ERP, Finance, Sales, Inventory, HR, Projects, Support, Marketing and Operations in one unified workspace.">
+  <meta property="og:url" content="https://tech-defenders-os.vercel.app/">
+  <meta property="og:image" content="https://tech-defenders-os.vercel.app/assets/tech-defenders-logo.webp">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Tech Defenders One — One Platform. Complete Business Control.">
+  <meta name="twitter:description" content="One secure, role-governed workspace for every business function. Authorized access only.">
   <link rel="icon" type="image/webp" href="/assets/tech-defenders-logo.webp">
-  <link rel="stylesheet" href="/css/landing-v3.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="stylesheet" href="/css/landing-redesign.css">
+  <script>document.documentElement.classList.add('js');</script>
 </head>
-<body>
+<body class="landing">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-  <!-- Navbar -->
-  <header>
-    <a href="/" class="logo">
-      <img src="/assets/tech-defenders-logo.webp" alt="Tech Defenders Logo">
-      <div class="logo-text">
-        <h1>TECH DEFENDERS</h1>
-        <p>BUSINESS OS</p>
+  <!-- Icon sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 6.8"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M20 15v5h-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20 8H6.2"/></symbol>
+    <symbol id="i-accounts" viewBox="0 0 24 24"><path d="M3 10h18M5 10v9M9.5 10v9M14.5 10v9M19 10v9M2 19h20M12 3l9 5H3l9-5Z"/></symbol>
+    <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></symbol>
+    <symbol id="i-invoice" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m21 8-9-5-9 5 9 5 9-5ZM3 8v8l9 5 9-5V8M12 13v8"/></symbol>
+    <symbol id="i-factory" viewBox="0 0 24 24"><path d="M3 21V10l5 3V10l5 3V7l8 4v10H3Z"/><path d="M7 17h2M12 17h2M17 17h1"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c.4-3.6 2.9-5.5 6.2-5.5s5.8 1.9 6.2 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.7c2.7.1 4.6 1.7 5.1 4.6"/></symbol>
+    <symbol id="i-projects" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="16" y="4" width="5" height="13" rx="1.5"/></symbol>
+    <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h2v6H5a1 1 0 0 1-1-1v-5ZM20 13h-2v6h1a1 1 0 0 0 1-1v-5ZM16 20a3 3 0 0 1-3 2h-1"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L4 20l1.2-4.4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM10 12h4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.6V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.6h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.6 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.5 4 5.5 4 9s-1.3 6.5-4 9c-2.7-2.5-4-5.5-4-9s1.3-6.5 4-9Z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5l8-3 8 3v16M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1M2 21h20"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+  </svg>
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="#home" aria-label="Tech Defenders One — Home">
+        <span class="brand-mark"><img src="/assets/tech-defenders-logo.webp" width="40" height="40" alt="Tech Defenders One logo"></span>
+        <span class="brand-copy"><span class="brand-name">TECH DEFENDERS</span><span class="brand-product">ONE</span></span>
+      </a>
+
+      <nav class="primary-nav" id="primaryNav" aria-label="Primary navigation">
+        <a href="#home" class="nav-link is-active" data-nav="home">Home</a>
+        <a href="#platform" class="nav-link" data-nav="platform">Platform</a>
+        <a href="#features" class="nav-link" data-nav="features">Features</a>
+        <a href="#solutions" class="nav-link" data-nav="solutions">Solutions</a>
+        <a href="#integrations" class="nav-link" data-nav="integrations">Integrations</a>
+        <a href="#security" class="nav-link" data-nav="security">Security</a>
+        <a href="#contact" class="nav-link" data-nav="contact">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-ink btn-nav" href="/login">Login <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation menu" aria-controls="mobileMenu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
       </div>
-    </a>
-    <nav class="nav-links">
-      <a href="#features">Features</a>
-      <a href="#modules">Modules</a>
-      <a href="/login">Pricing</a>
-    </nav>
-    <div class="nav-actions">
-      <a href="/login" class="btn btn-outline">Login</a>
-      <a href="/login" class="btn btn-primary">Start Onboarding</a>
+    </div>
+
+    <div class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation">
+      <nav class="mobile-nav" aria-label="Mobile primary navigation">
+        <a href="#home">Home</a>
+        <a href="#platform">Platform</a>
+        <a href="#features">Features</a>
+        <a href="#solutions">Solutions</a>
+        <a href="#integrations">Integrations</a>
+        <a href="#security">Security</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="btn btn-ink btn-lg mobile-login" href="/login">Login to Tech Defenders One <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+      <p class="mobile-menu-note">Authorized access only. Accounts are provisioned by your administrator.</p>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="hero-bg-glow"></div>
-    <div class="reveal">
-      <h2>Run your entire business<br><span>from one command centre.</span></h2>
-      <p class="lead">All your operations. One platform. Connected end-to-end.<br>Zero re-entry. 100% Control.</p>
-      <div style="display: flex; gap: 20px; justify-content: center;">
-        <a href="/login" class="btn btn-primary" style="padding: 15px 30px; font-size: 1.1rem;">Start Your Workspace Today</a>
-        <a href="#features" class="btn btn-outline" style="padding: 15px 30px; font-size: 1.1rem;">Explore Platform</a>
+  <main id="main">
+    <!-- ================= HERO ================= -->
+    <section class="hero" id="home">
+      <div class="hero-backdrop" aria-hidden="true">
+        <div class="hero-grid-lines"></div>
+        <div class="hero-glow"></div>
       </div>
-    </div>
-    
-    <div class="hero-stats reveal stagger-2">
-      <div class="stat-item">
-        <h3>13</h3>
-        <p>Business Modules</p>
-      </div>
-      <div class="stat-item">
-        <h3>100%</h3>
-        <p>Connected Data</p>
-      </div>
-      <div class="stat-item">
-        <h3>0</h3>
-        <p>Data Re-entry</p>
-      </div>
-    </div>
-  </section>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow hero-eyebrow">
+            <span class="eyebrow-dot"></span>
+            Unified Business Operating System
+            <span class="eyebrow-sep" aria-hidden="true"></span>
+            Built in India
+          </div>
+          <h1 class="hero-title">
+            <span class="line">One Platform.</span>
+            <span class="line">Complete</span>
+            <span class="line"><em class="serif">Business</em> Control.</span>
+          </h1>
+          <p class="hero-lead">Manage your entire business from one intelligent platform. Connect your CRM, ERP, Finance, Sales, Inventory, HR, Projects, Support, Marketing and Business Operations in one unified workspace.</p>
+          <div class="hero-actions">
+            <a class="btn btn-ink btn-lg" href="/login">Login to Tech Defenders One <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+            <a class="btn btn-outline btn-lg" href="#platform">Explore the Platform <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"></use></svg></a>
+          </div>
+          <ul class="hero-points" aria-label="Platform highlights">
+            <li><span class="point-check"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>16 connected workspaces</li>
+            <li><span class="point-check"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>Role-based access</li>
+            <li><span class="point-check"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>GST-ready invoicing</li>
+            <li><span class="point-check"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>Audit-ready by design</li>
+          </ul>
+        </div>
 
-  <!-- 4 Core Highlights -->
-  <section id="features" class="highlights">
-    <div class="grid-4">
-      <div class="highlight-card reveal stagger-1">
-        <div class="icon">⎈</div>
-        <h3>ONE PLATFORM</h3>
-        <p>All modules Fully Integrated.</p>
+        <div class="hero-visual">
+          <div class="hero-orbit orbit-one" aria-hidden="true"></div>
+          <div class="hero-orbit orbit-two" aria-hidden="true"></div>
+          <span class="float-chip"><span class="chip-dot"></span> Captured from the local workspace</span>
+          <div class="browser-frame hero-frame" id="heroFrame">
+            <div class="browser-bar">
+              <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="browser-url">tech-defenders-one / workspace / dashboard</span>
+              <span class="browser-tag">Demo data</span>
+            </div>
+            <img src="/assets/showcase/dashboard.jpg" width="2160" height="1350" alt="Tech Defenders One dashboard showing outstanding receivables, revenue collected, open pipeline, sales momentum chart and lead funnel" fetchpriority="high" decoding="async">
+          </div>
+          <div class="float-card float-a" aria-hidden="true">
+            <span class="float-icon"><svg class="icon"><use href="#i-target"></use></svg></span>
+            <div><span class="float-label">Open pipeline · demo</span><strong>9 open leads</strong><small>₹56.90 L weighted view</small></div>
+          </div>
+          <div class="float-card float-b" aria-hidden="true">
+            <span class="float-icon"><svg class="icon"><use href="#i-receipt"></use></svg></span>
+            <div><span class="float-label">Billing · demo</span><strong>16 GST invoices</strong><small>Print, PDF &amp; e-invoice ready</small></div>
+          </div>
+        </div>
       </div>
-      <div class="highlight-card reveal stagger-2">
-        <div class="icon">⛁</div>
-        <h3>CONNECTED DATA</h3>
-        <p>Real-time sync across every department.</p>
-      </div>
-      <div class="highlight-card reveal stagger-3">
-        <div class="icon">🛡️</div>
-        <h3>SECURE & RELIABLE</h3>
-        <p>Role-based access & data protection.</p>
-      </div>
-      <div class="highlight-card reveal stagger-4">
-        <div class="icon">📈</div>
-        <h3>SMART REPORTS</h3>
-        <p>Real insights for better decisions.</p>
-      </div>
-    </div>
-  </section>
 
-  <!-- 13 Modules -->
-  <section id="modules" class="modules-section">
-    <div class="section-header reveal">
-      <p>13 POWERFUL BUSINESS MODULES</p>
-      <h2>Everything you need, in one place</h2>
-    </div>
-    
-    <div class="modules-grid">
-      <div class="module-card reveal">
-        <div class="module-icon">🎯</div>
-        <div class="module-content">
-          <h4>CRM <span>1</span></h4>
-          <p>Leads, Customers, Pipeline & Follow-ups</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-1">
-        <div class="module-icon">📈</div>
-        <div class="module-content">
-          <h4>SALES <span>2</span></h4>
-          <p>Quotations, Orders, Invoices, Receipts & Credit Notes</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-2">
-        <div class="module-icon">🛒</div>
-        <div class="module-content">
-          <h4>PURCHASE <span>3</span></h4>
-          <p>Requisitions, PO, GRN, Bills & Vendor Management</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-3">
-        <div class="module-icon">📦</div>
-        <div class="module-content">
-          <h4>INVENTORY <span>4</span></h4>
-          <p>Products, Stock, Warehouse, Stock Ledger & Summary</p>
-        </div>
-      </div>
-      <div class="module-card reveal">
-        <div class="module-icon">⚙️</div>
-        <div class="module-content">
-          <h4>MANUFACTURING <span>5</span></h4>
-          <p>BOMs, Job Orders, Production & Material Issue</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-1">
-        <div class="module-icon">🎧</div>
-        <div class="module-content">
-          <h4>SERVICE <span>6</span></h4>
-          <p>AMC, Service Tickets, SLA, Engineer Visits</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-2">
-        <div class="module-icon">💲</div>
-        <div class="module-content">
-          <h4>ACCOUNTS <span>7</span></h4>
-          <p>Chart of Accounts, Journal, Expenses, P&L, Balance Sheet</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-3">
-        <div class="module-icon">👥</div>
-        <div class="module-content">
-          <h4>HR <span>8</span></h4>
-          <p>Employees, Leave, Attendance & HR Reports</p>
-        </div>
-      </div>
-      <div class="module-card reveal">
-        <div class="module-icon">📊</div>
-        <div class="module-content">
-          <h4>REPORTS <span>9</span></h4>
-          <p>Employees, Leave, Inventory, Financial & Custom Reports</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-1">
-        <div class="module-icon">✉️</div>
-        <div class="module-content">
-          <h4>COMMUNICATION <span>10</span></h4>
-          <p>Email Center, History, Broadcast & Templates</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-2">
-        <div class="module-icon">⚡</div>
-        <div class="module-content">
-          <h4>AUTOMATIONS <span>11</span></h4>
-          <p>Tasks, Reminders, Approvals & Auto Workflows</p>
-        </div>
-      </div>
-      <div class="module-card reveal stagger-3">
-        <div class="module-icon">☁️</div>
-        <div class="module-content">
-          <h4>DATA IMPORT <span>12</span></h4>
-          <p>Smart Import, Data Package Studio & Client Documents</p>
-        </div>
-      </div>
-      <div class="module-card reveal">
-        <div class="module-icon">🛡️</div>
-        <div class="module-content">
-          <h4>ADMINISTRATION <span>13</span></h4>
-          <p>Users, Roles, Branches, Integrations, Audit Log & Settings</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Built for India -->
-  <section class="india-section">
-    <div class="india-container">
-      <div class="india-content reveal-left">
-        <h2>BUILT FOR INDIAN BUSINESSES</h2>
-        <ul class="india-features">
-          <li>Workflow-based ERP</li>
-          <li>GST Compliant</li>
-          <li>Multi-Branch Support</li>
-          <li>Cloud + Secure Backup</li>
-          <li>Mobile Friendly</li>
+      <div class="container capability-strip">
+        <span class="strip-label">One connected workspace</span>
+        <ul class="strip-list" aria-label="Included business modules">
+          <li>CRM</li><li>Sales</li><li>Purchase</li><li>Finance</li><li>GST</li><li>Inventory</li><li>Manufacturing</li><li>HR</li><li>Projects</li><li>Service</li><li>Marketing</li><li>WhatsApp</li><li>Automation</li><li>Reports</li><li>Administration</li>
         </ul>
       </div>
-      <div class="india-map reveal-right">
-        <!-- Using a placeholder or styling for the map -->
-        <div style="font-size: 8rem; color: var(--accent-cyan); filter: drop-shadow(0 0 20px rgba(0, 225, 255, 0.4));">🇮🇳</div>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- CTA -->
-  <section class="cta-section">
-    <div class="cta-content reveal">
-      <h2>STOP JUGGLING MULTIPLE TOOLS.<br><span style="color: var(--accent-cyan);">START RUNNING YOUR BUSINESS THE SMART WAY.</span></h2>
-      <p>More Control. More Efficiency. More Growth.</p>
-      <a href="/login" class="btn btn-primary" style="padding: 18px 40px; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 1px;">Start Your Business Workspace Today!</a>
-    </div>
-  </section>
+    <!-- ================= PLATFORM OVERVIEW ================= -->
+    <section class="section overview" id="platform">
+      <div class="container">
+        <div class="section-head split" data-reveal>
+          <div>
+            <div class="eyebrow"><span class="eyebrow-num">01</span> Platform Overview</div>
+            <h2>Your whole business,<br><em class="serif">finally in sync.</em></h2>
+          </div>
+          <p class="section-aside">Tech Defenders One replaces scattered spreadsheets and disconnected tools with a single operating system. Every lead, order, invoice, stock movement, project, ticket and approval stays connected — and every team sees only what its role allows.</p>
+        </div>
 
-  <!-- Footer Stats -->
-  <section class="footer-stats">
-    <div class="f-stat reveal stagger-1">
-      <div class="icon">🇮🇳</div>
-      <div>
-        <h5>100% MADE IN INDIA</h5>
-        <p>Proudly built for Indian businesses</p>
-      </div>
-    </div>
-    <div class="f-stat reveal stagger-2">
-      <div class="icon">🧩</div>
-      <div>
-        <h5>ALL-IN-ONE SOLUTION</h5>
-        <p>Manage everything from one command centre</p>
-      </div>
-    </div>
-    <div class="f-stat reveal stagger-3">
-      <div class="icon">⏱️</div>
-      <div>
-        <h5>SAVE TIME & COST</h5>
-        <p>Automate tasks & reduce manual work</p>
-      </div>
-    </div>
-    <div class="f-stat reveal stagger-4">
-      <div class="icon">📈</div>
-      <div>
-        <h5>GROW YOUR BUSINESS</h5>
-        <p>Better data, better decisions, bigger growth</p>
-      </div>
-    </div>
-  </section>
+        <div class="platform-map" data-reveal>
+          <div class="map-cluster">
+            <article class="map-card">
+              <span class="map-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+              <h3>Customer &amp; Revenue</h3>
+              <p>Capture leads, nurture relationships and move deals from first conversation to signed order.</p>
+              <div class="chip-row"><span>CRM</span><span>Sales</span><span>B2B Commerce</span><span>Collections</span></div>
+            </article>
+            <article class="map-card">
+              <span class="map-icon"><svg class="icon" aria-hidden="true"><use href="#i-accounts"></use></svg></span>
+              <h3>Money &amp; Compliance</h3>
+              <p>GST invoices, receipts, ledgers, banking and profit &amp; loss stay aligned with every transaction.</p>
+              <div class="chip-row"><span>Finance</span><span>GST</span><span>Invoicing</span><span>Payments</span></div>
+            </article>
+          </div>
 
-  <!-- Footer -->
-  <footer>
-    © 2026 Tech Defenders · Business OS · Built for Indian business
+          <div class="map-hub">
+            <div class="hub-top">
+              <span class="hub-mark"><img src="/assets/tech-defenders-logo.webp" width="34" height="34" alt=""></span>
+              <span class="hub-kicker">Tech Defenders One</span>
+            </div>
+            <div>
+              <h3>One source of truth.<br><em class="serif">Zero re-entry.</em></h3>
+              <p>Data flows across departments as work happens — from the first lead to the final ledger entry.</p>
+            </div>
+            <ol class="hub-flow">
+              <li><span>01</span><strong>Capture</strong><small>Leads, enquiries &amp; documents</small></li>
+              <li><span>02</span><strong>Convert</strong><small>Quotes, orders &amp; projects</small></li>
+              <li><span>03</span><strong>Deliver</strong><small>Purchase, stock, jobs &amp; service</small></li>
+              <li><span>04</span><strong>Collect</strong><small>Invoices, receipts &amp; reminders</small></li>
+              <li><span>05</span><strong>Analyse</strong><small>Reports, AI insights &amp; audit</small></li>
+            </ol>
+            <div class="hub-tags"><span>Role-aware</span><span>Org-scoped</span><span>Audit-ready</span></div>
+          </div>
+
+          <div class="map-cluster">
+            <article class="map-card">
+              <span class="map-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg></span>
+              <h3>Operations</h3>
+              <p>Buy, stock, build, deliver and support — with warehouse, shop-floor and SLA control in one flow.</p>
+              <div class="chip-row"><span>Purchase</span><span>Inventory</span><span>Manufacturing</span><span>Projects</span><span>Service</span></div>
+            </article>
+            <article class="map-card">
+              <span class="map-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+              <h3>People &amp; Growth</h3>
+              <p>Payroll, attendance, campaigns, WhatsApp, automation and reporting connected to the same data.</p>
+              <div class="chip-row"><span>HR</span><span>Marketing</span><span>WhatsApp</span><span>Reports</span><span>Automation</span></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="demo-snapshot" data-reveal>
+          <div class="demo-snapshot-head">
+            <span class="snapshot-badge"><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg> Demo workspace</span>
+            <h3>Real counts from the bundled sample dataset</h3>
+            <p>Not customer claims or marketing numbers — just a live snapshot of the local demo workspace used for these screenshots.</p>
+          </div>
+          <div class="demo-stats">
+            <div class="demo-stat"><strong data-count="12">12</strong><span>Leads</span><small>In pipeline</small></div>
+            <div class="demo-stat"><strong data-count="12">12</strong><span>Customers</span><small>Active records</small></div>
+            <div class="demo-stat"><strong data-count="20">20</strong><span>Products</span><small>Goods &amp; services</small></div>
+            <div class="demo-stat"><strong data-count="16">16</strong><span>Invoices</span><small>GST invoices</small></div>
+            <div class="demo-stat"><strong data-count="8">8</strong><span>Employees</span><small>On payroll</small></div>
+            <div class="demo-stat"><strong data-count="3">3</strong><span>Projects</span><small>Work orders</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FEATURES ================= -->
+    <section class="section features" id="features">
+      <div class="container">
+        <div class="section-head center" data-reveal>
+          <div class="eyebrow"><span class="eyebrow-num">02</span> Complete Platform</div>
+          <h2>Everything your team runs.<br><em class="serif">Nothing left disconnected.</em></h2>
+          <p>Explore the workspaces inside Tech Defenders One — each one shown with screenshots from the running application.</p>
+        </div>
+
+        <div class="feature-explorer" data-reveal>
+          <div class="feature-tabs" role="tablist" aria-label="Platform capabilities">
+            <button type="button" class="feature-tab is-active" id="tab-crm" role="tab" aria-selected="true" aria-controls="panel-crm" data-feature-tab="crm"><span class="tab-num">01</span> CRM &amp; Leads</button>
+            <button type="button" class="feature-tab" id="tab-sales" role="tab" aria-selected="false" aria-controls="panel-sales" data-feature-tab="sales" tabindex="-1"><span class="tab-num">02</span> Sales &amp; Invoices</button>
+            <button type="button" class="feature-tab" id="tab-finance" role="tab" aria-selected="false" aria-controls="panel-finance" data-feature-tab="finance" tabindex="-1"><span class="tab-num">03</span> Finance &amp; GST</button>
+            <button type="button" class="feature-tab" id="tab-operations" role="tab" aria-selected="false" aria-controls="panel-operations" data-feature-tab="operations" tabindex="-1"><span class="tab-num">04</span> Purchase &amp; Inventory</button>
+            <button type="button" class="feature-tab" id="tab-delivery" role="tab" aria-selected="false" aria-controls="panel-delivery" data-feature-tab="delivery" tabindex="-1"><span class="tab-num">05</span> Projects &amp; Service</button>
+            <button type="button" class="feature-tab" id="tab-people" role="tab" aria-selected="false" aria-controls="panel-people" data-feature-tab="people" tabindex="-1"><span class="tab-num">06</span> HR &amp; Payroll</button>
+            <button type="button" class="feature-tab" id="tab-growth" role="tab" aria-selected="false" aria-controls="panel-growth" data-feature-tab="growth" tabindex="-1"><span class="tab-num">07</span> Marketing &amp; WhatsApp</button>
+            <button type="button" class="feature-tab" id="tab-intelligence" role="tab" aria-selected="false" aria-controls="panel-intelligence" data-feature-tab="intelligence" tabindex="-1"><span class="tab-num">08</span> Reports, AI &amp; Admin</button>
+          </div>
+
+          <div class="feature-panels">
+            <!-- CRM -->
+            <article class="feature-panel is-active" id="panel-crm" role="tabpanel" aria-labelledby="tab-crm" data-feature-panel="crm">
+              <div class="panel-copy">
+                <span class="panel-kicker">Customer Relationships</span>
+                <h3>CRM &amp; Lead Management</h3>
+                <p>Know every prospect, conversation and next step. Turn relationships into revenue without losing context between calls, quotes and follow-ups.</p>
+                <ul class="check-list">
+                  <li>Leads, statuses, ownership &amp; follow-up dates</li>
+                  <li>Deals pipeline with board and list views</li>
+                  <li>Customer intelligence &amp; sales automation</li>
+                  <li>Customers, contacts &amp; meetings in one profile</li>
+                  <li>Tasks, Daily Work Centre &amp; late-payment watch</li>
+                  <li>Saved views, filters &amp; CSV export</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Verified in workspace navigation &amp; live routes</div>
+              </div>
+              <div class="panel-media has-inset">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / crm / deals</span></div>
+                  <img src="/assets/showcase/crm-deals.jpg" width="1440" height="900" alt="CRM deals pipeline board with stages from New to Won and Lost, deal values and close dates" loading="lazy" decoding="async">
+                </figure>
+                <figure class="browser-frame inset-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">crm / leads</span></div>
+                  <img src="/assets/showcase/crm-leads.jpg" width="1440" height="900" alt="CRM leads table with status filters, values and follow-up actions" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+
+            <!-- Sales -->
+            <article class="feature-panel" id="panel-sales" role="tabpanel" aria-labelledby="tab-sales" data-feature-panel="sales" hidden>
+              <div class="panel-copy">
+                <span class="panel-kicker">Quote to Cash</span>
+                <h3>Sales, Invoices &amp; Payments</h3>
+                <p>Move from quotation to order, dispatch and payment in one connected flow — with GST invoicing and collection follow-ups built in.</p>
+                <ul class="check-list">
+                  <li>Quotations, versions &amp; AI Quote Draft</li>
+                  <li>Sales orders, sales documents &amp; order confirmation</li>
+                  <li>GST invoices with A4 print, PDF &amp; e-invoice actions</li>
+                  <li>Receipts, credit notes &amp; customer ledgers</li>
+                  <li>Recurring invoices, payment links &amp; Collections Centre</li>
+                  <li>Sales visits, dispatch records &amp; gate passes</li>
+                  <li>B2B Commerce catalogue, price lists &amp; orders</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Verified in workspace navigation &amp; live routes</div>
+              </div>
+              <div class="panel-media has-inset">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / sales / gst-invoices</span></div>
+                  <img src="/assets/showcase/sales-invoices.jpg" width="1440" height="900" alt="GST invoices table showing invoice numbers, customers, due dates, totals, balances, status and e-invoice actions" loading="lazy" decoding="async">
+                </figure>
+                <figure class="browser-frame inset-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">sales / quotations</span></div>
+                  <img src="/assets/showcase/sales-quotations.jpg" width="1440" height="900" alt="Sales quotations screen with quote pipeline and actions" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+
+            <!-- Finance -->
+            <article class="feature-panel" id="panel-finance" role="tabpanel" aria-labelledby="tab-finance" data-feature-panel="finance" hidden>
+              <div class="panel-copy">
+                <span class="panel-kicker">Accounts &amp; Compliance</span>
+                <h3>Finance, Accounting &amp; GST</h3>
+                <p>Close the books faster with ledgers, reconciliation and tax views wired directly to your sales and purchase activity.</p>
+                <ul class="check-list">
+                  <li>Chart of accounts &amp; journal entries</li>
+                  <li>Expenses, petty cash, cheques &amp; cost centres</li>
+                  <li>Banking, statement imports &amp; reconciliation</li>
+                  <li>GST Dashboard with CGST, SGST &amp; IGST snapshots</li>
+                  <li>e-Invoice / e-Way Bill records through Sandbox GST</li>
+                  <li>Profit &amp; Loss, ledgers, statements &amp; customer accounts</li>
+                  <li>Financial periods, TDS records &amp; production controls</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Verified in workspace navigation &amp; live routes</div>
+              </div>
+              <div class="panel-media has-inset">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / finance / profit-and-loss</span></div>
+                  <img src="/assets/showcase/finance-pnl.jpg" width="1440" height="900" alt="Profit and Loss screen with total income, total expense, net profit and income and expense account tables" loading="lazy" decoding="async">
+                </figure>
+                <figure class="browser-frame inset-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">finance / gst-dashboard</span></div>
+                  <img src="/assets/showcase/finance-gst.jpg" width="1440" height="900" alt="GST Dashboard showing taxable sales, CGST, SGST and IGST totals and filing submissions" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+
+            <!-- Operations -->
+            <article class="feature-panel" id="panel-operations" role="tabpanel" aria-labelledby="tab-operations" data-feature-panel="operations" hidden>
+              <div class="panel-copy">
+                <span class="panel-kicker">Supply Chain &amp; Stock</span>
+                <h3>Purchase, Inventory &amp; Manufacturing</h3>
+                <p>Keep stock accurate and supply moving — from requisition and three-way match to warehouse bins, BOMs and shop-floor job orders.</p>
+                <ul class="check-list">
+                  <li>Requisitions, RFQs, purchase orders &amp; suppliers</li>
+                  <li>GRN, vendor billing, 3-way match &amp; landed cost</li>
+                  <li>Products, stock summary, ledger &amp; reservations</li>
+                  <li>Price lists, assets, damage / loss &amp; quality traceability</li>
+                  <li>Warehouses, bins &amp; warehouse operations</li>
+                  <li>MRP runs, work centres, BOMs, routings &amp; job orders</li>
+                  <li>Material issue, production &amp; dispatch records</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Verified in workspace navigation &amp; live routes</div>
+              </div>
+              <div class="panel-media has-inset">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / inventory / products</span></div>
+                  <img src="/assets/showcase/inventory-products.jpg" width="1440" height="900" alt="Inventory products and services table with SKU, type, purchase and sale prices, stock levels and AMC status" loading="lazy" decoding="async">
+                </figure>
+                <figure class="browser-frame inset-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">purchase / orders</span></div>
+                  <img src="/assets/showcase/purchase-orders.jpg" width="1440" height="900" alt="Purchase orders table with suppliers, item lines, values, received progress and status" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+
+            <!-- Delivery -->
+            <article class="feature-panel" id="panel-delivery" role="tabpanel" aria-labelledby="tab-delivery" data-feature-panel="delivery" hidden>
+              <div class="panel-copy">
+                <span class="panel-kicker">Delivery &amp; Support</span>
+                <h3>Projects &amp; Service Desk</h3>
+                <p>Deliver projects on time and keep every service promise visible — with milestones, workloads, SLAs, contracts and tickets in one place.</p>
+                <ul class="check-list">
+                  <li>Projects, work orders &amp; reusable templates</li>
+                  <li>Timelines, dependencies, tasks &amp; milestones</li>
+                  <li>Project expenses, timesheets &amp; profitability</li>
+                  <li>Service tickets with priority, assignee &amp; SLA timers</li>
+                  <li>Dispatch, engineer visits &amp; technician time logs</li>
+                  <li>AMC contracts, assets &amp; maintenance schedules</li>
+                  <li>Knowledge articles, feedback &amp; VAPT assessments</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Verified in workspace navigation &amp; live routes</div>
+              </div>
+              <div class="panel-media has-inset">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / projects / board</span></div>
+                  <img src="/assets/showcase/projects.jpg" width="1440" height="900" alt="Projects and work orders portfolio showing active projects, portfolio budget, open tasks and project rows" loading="lazy" decoding="async">
+                </figure>
+                <figure class="browser-frame inset-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">service / tickets</span></div>
+                  <img src="/assets/showcase/service-tickets.jpg" width="1440" height="900" alt="Service tickets table showing ticket number, customer, priority, assignee, SLA status and ticket state" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+
+            <!-- People -->
+            <article class="feature-panel" id="panel-people" role="tabpanel" aria-labelledby="tab-people" data-feature-panel="people" hidden>
+              <div class="panel-copy">
+                <span class="panel-kicker">People Operations</span>
+                <h3>HR, Attendance &amp; Payroll</h3>
+                <p>Give your team one place for records, attendance, leave and payslips — with payroll runs, statutory deductions and accounting connected.</p>
+                <ul class="check-list">
+                  <li>Employee master &amp; My Employee Desk self-service</li>
+                  <li>Attendance records, shifts &amp; timesheets</li>
+                  <li>Leave requests, holidays &amp; approvals</li>
+                  <li>Salary structures, components &amp; policies</li>
+                  <li>Payroll runs, payslips &amp; bank sheets</li>
+                  <li>India statutory deductions, bonuses &amp; adjustments</li>
+                  <li>Performance reviews, training &amp; HR reports</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Verified in workspace navigation &amp; live routes</div>
+              </div>
+              <div class="panel-media">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / hr / payroll</span></div>
+                  <img src="/assets/showcase/hr-payroll.jpg" width="1440" height="900" alt="Payroll and payslips screen showing published payroll run, employee payslips, gross pay, net pay and PDF actions" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+
+            <!-- Growth -->
+            <article class="feature-panel" id="panel-growth" role="tabpanel" aria-labelledby="tab-growth" data-feature-panel="growth" hidden>
+              <div class="panel-copy">
+                <span class="panel-kicker">Reach &amp; Engagement</span>
+                <h3>Marketing, WhatsApp &amp; Communication</h3>
+                <p>Reach customers on the channels they already use — with consent, templates, logs and delivery visibility built into the same workspace.</p>
+                <ul class="check-list">
+                  <li>Email Center: templates, campaigns, queue &amp; delivery diagnostics</li>
+                  <li>Consent &amp; segments, communication history &amp; analytics</li>
+                  <li>WhatsApp Workspace with CRM-synced contacts</li>
+                  <li>Reminders, templates, internal notes &amp; AI assistant</li>
+                  <li>WhatsApp logs, analytics &amp; connection centre</li>
+                  <li>Meta WhatsApp Cloud API, Brevo / SMTP &amp; MSG91 SMS</li>
+                  <li>Automation Builder &amp; marketing workflow controls</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg> Live sending needs provider credentials — the local demo ships unconnected</div>
+              </div>
+              <div class="panel-media has-inset">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / whatsapp / workspace</span></div>
+                  <img src="/assets/showcase/whatsapp-workspace.jpg" width="1440" height="900" alt="WhatsApp Workspace showing synced contacts, reminders, Cloud API status as not configured, and conversation list" loading="lazy" decoding="async">
+                </figure>
+                <figure class="browser-frame inset-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">communication / email</span></div>
+                  <img src="/assets/showcase/communication-email.jpg" width="1440" height="900" alt="Email Center showing campaign history, reusable templates and delivery queue" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+
+            <!-- Intelligence -->
+            <article class="feature-panel" id="panel-intelligence" role="tabpanel" aria-labelledby="tab-intelligence" data-feature-panel="intelligence" hidden>
+              <div class="panel-copy">
+                <span class="panel-kicker">Intelligence &amp; Governance</span>
+                <h3>Reports, AI &amp; Administration</h3>
+                <p>Run the business from live dashboards, custom reports and a permission-aware assistant — all governed by granular admin controls.</p>
+                <ul class="check-list">
+                  <li>Dashboard overview &amp; Report Centre with drill-downs</li>
+                  <li>Custom Report Builder, saved &amp; scheduled reports</li>
+                  <li>Sales, receivables, stock valuation, lead funnel &amp; service reports</li>
+                  <li>AI Command Centre: permission-aware insights &amp; recommended actions</li>
+                  <li>AI actions stay pending until an authorised human approves</li>
+                  <li>Document Center, Smart Data Import &amp; Data Package Studio</li>
+                  <li>Users, roles, branches, numbering series, approvals, audit &amp; security</li>
+                </ul>
+                <div class="panel-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Verified in workspace navigation &amp; live routes</div>
+              </div>
+              <div class="panel-media has-inset">
+                <figure class="browser-frame panel-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / reports / command</span></div>
+                  <img src="/assets/showcase/reports.jpg" width="1440" height="900" alt="Report Centre showing sales, received, invoices and open tickets KPIs with customer profitability and branch comparison tables" loading="lazy" decoding="async">
+                </figure>
+                <figure class="browser-frame inset-frame">
+                  <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">automation / builder</span></div>
+                  <img src="/assets/showcase/automation-builder.jpg" width="1440" height="900" alt="Automation Builder with WHEN, IF, THEN flow and active automations for AMC renewal, low stock and overdue invoices" loading="lazy" decoding="async">
+                </figure>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Complete module directory -->
+        <div class="module-directory-head" data-reveal>
+          <div>
+            <div class="eyebrow"><span class="eyebrow-num">+</span> Module Directory</div>
+            <h3>The complete platform, <em class="serif">module by module.</em></h3>
+          </div>
+          <p>Every capability below was checked against the running workspace navigation, registered routes and seeded demo data before being listed here.</p>
+        </div>
+
+        <div class="module-grid">
+          <article class="module-card" data-reveal style="--delay:0ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span><h3>CRM &amp; Lead Management</h3><p>Leads, customers, contacts, deals pipeline, meetings, tasks, sales automation and customer intelligence.</p></article>
+          <article class="module-card" data-reveal style="--delay:40ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-receipt"></use></svg></span><h3>Sales &amp; Customer Management</h3><p>Quotations, AI Quote Draft, sales orders, documents, visits, dispatch, gate passes, collections and B2B commerce.</p></article>
+          <article class="module-card" data-reveal style="--delay:80ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg></span><h3>Purchase Management</h3><p>Requisitions, RFQs, supplier quotes, purchase orders, GRN, vendor billing, 3-way match and landed cost.</p></article>
+          <article class="module-card" data-reveal style="--delay:120ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-accounts"></use></svg></span><h3>Finance &amp; Accounting</h3><p>Chart of accounts, journals, expenses, banking &amp; reconciliation, petty cash, cost centres, cheques, P&amp;L and ledgers.</p></article>
+          <article class="module-card" data-reveal style="--delay:0ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-percent"></use></svg></span><h3>GST &amp; Tax Management</h3><p>GST Dashboard, tax snapshots on posted invoices, GST portal return records, TDS records and e-invoice / e-way bill logs.</p></article>
+          <article class="module-card" data-reveal style="--delay:40ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-invoice"></use></svg></span><h3>Invoices &amp; Payments</h3><p>GST invoices with print / PDF, receipts, credit &amp; debit notes, recurring invoices, payment links and collections follow-ups.</p></article>
+          <article class="module-card" data-reveal style="--delay:80ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg></span><h3>Inventory &amp; Stock Management</h3><p>Products, stock summary, ledger, reservations, price lists, assets, damage / loss, quality traceability and warehouses.</p></article>
+          <article class="module-card" data-reveal style="--delay:120ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-factory"></use></svg></span><h3>Manufacturing &amp; MRP</h3><p>MRP runs, work centres, BOMs, routings, job orders, material issue, production and quality inspections.</p></article>
+          <article class="module-card" data-reveal style="--delay:0ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span><h3>HR &amp; Employee Management</h3><p>Employee records, self-service desk, attendance, shifts, leave, salary structures, payroll runs and payslips.</p></article>
+          <article class="module-card" data-reveal style="--delay:40ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-projects"></use></svg></span><h3>Projects &amp; Task Management</h3><p>Projects, work orders, templates, timelines, dependencies, tasks, milestones, expenses, timesheets and profitability.</p></article>
+          <article class="module-card" data-reveal style="--delay:80ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-headset"></use></svg></span><h3>Customer Support &amp; Service</h3><p>Service tickets, dispatch, engineer visits, AMC contracts, SLA controls, knowledge articles, feedback and VAPT assessments.</p></article>
+          <article class="module-card" data-reveal style="--delay:120ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></span><h3>WhatsApp Workspace</h3><p>Embedded inbox, CRM-synced contacts, reminders, templates, internal notes, AI assistant, logs and connection centre.</p></article>
+          <article class="module-card" data-reveal style="--delay:0ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg></span><h3>Marketing &amp; Campaigns</h3><p>Email Center templates, individual and bulk campaigns, consent &amp; segments, communication history and delivery analytics.</p></article>
+          <article class="module-card" data-reveal style="--delay:40ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg></span><h3>Automation &amp; Workflows</h3><p>WHEN → IF → THEN Automation Builder, follow-up sequences, assignment rules, approval workflows, retries and execution history.</p></article>
+          <article class="module-card" data-reveal style="--delay:80ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg></span><h3>Business Analytics &amp; Reports</h3><p>Report Centre, Custom Report Builder, sales, receivables, stock valuation, lead funnel, service summaries and scheduled reports.</p></article>
+          <article class="module-card" data-reveal style="--delay:120ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg></span><h3>Notifications &amp; Communication</h3><p>Notification feed, mentions, communication consent, email queue, delivery diagnostics and Operations Inbox.</p></article>
+          <article class="module-card" data-reveal style="--delay:0ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-files"></use></svg></span><h3>Documents, Import &amp; Backup</h3><p>Document Center, client documents, attachments, Smart Data Import, Data Package Studio and My Data Backup.</p></article>
+          <article class="module-card" data-reveal style="--delay:40ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><h3>AI Command Centre</h3><p>Permission-aware business summaries, ask-your-data assistant, recommendations and human-approved AI action queue.</p></article>
+          <article class="module-card" data-reveal style="--delay:80ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></span><h3>Role-Based Access Control</h3><p>Users &amp; roles, module and action permissions, per-user section visibility, organisation scoping and super-admin controls.</p></article>
+          <article class="module-card" data-reveal style="--delay:120ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span><h3>Security &amp; Audit Logs</h3><p>Security Centre, active sessions, revocable logins, audit log, security events, approval history and integration delivery logs.</p></article>
+          <article class="module-card" data-reveal style="--delay:0ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></span><h3>Business Settings &amp; Organisation</h3><p>Company settings, branches, numbering series, approval centre, API &amp; integration hub, hosting records and plan details.</p></article>
+          <article class="module-card" data-reveal style="--delay:40ms"><span class="module-icon"><svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg></span><h3>Customer Portal &amp; B2B Commerce</h3><p>Secure customer portal access links, portal activity records, B2B catalogue, price lists and commerce orders.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PRODUCT GALLERY ================= -->
+    <section class="section gallery" id="gallery">
+      <div class="container">
+        <div class="section-head split" data-reveal>
+          <div>
+            <div class="eyebrow"><span class="eyebrow-num">03</span> Product Gallery</div>
+            <h2>This is the <em class="serif">actual workspace.</em></h2>
+          </div>
+          <p class="section-aside">Every screenshot below was captured from the locally running Tech Defenders One application using the bundled demo dataset. Click any preview to open it full-screen. Sample records are synthetic.</p>
+        </div>
+
+        <div class="gallery-shell" data-reveal>
+          <div class="gallery-stage">
+            <figure class="browser-frame gallery-main-frame">
+              <div class="browser-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="browser-url" id="galleryUrl">workspace / dashboard</span>
+                <span class="browser-tag">Real screenshot</span>
+              </div>
+              <div class="gallery-viewport" id="galleryViewport" title="Click to expand screenshot">
+                <img id="galleryMainImage" src="/assets/showcase/dashboard.jpg" width="2160" height="1350" alt="Tech Defenders One dashboard overview" loading="lazy" decoding="async">
+                <button type="button" class="gallery-expand" id="galleryExpand" aria-label="Open current screenshot full-screen"><svg class="icon" aria-hidden="true"><use href="#i-expand"></use></svg> Expand</button>
+              </div>
+            </figure>
+            <div class="gallery-meta">
+              <div class="gallery-caption">
+                <span class="gallery-count" id="galleryIndex">01 / 12</span>
+                <h3 id="galleryTitle">Dashboard overview</h3>
+                <p id="galleryCaption">Receivables, collected revenue, open pipeline, sales momentum and lead funnel in one live view.</p>
+              </div>
+              <div class="gallery-arrows">
+                <button type="button" class="circle-btn" id="galleryPrev" aria-label="Previous screenshot"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
+                <button type="button" class="circle-btn" id="galleryNext" aria-label="Next screenshot"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="gallery-thumbs" id="galleryThumbs" role="tablist" aria-label="Screenshot carousel">
+            <button type="button" class="gallery-thumb is-active" data-index="0" role="tab" aria-selected="true" aria-label="View Dashboard overview"><img src="/assets/showcase/dashboard.jpg" width="2160" height="1350" alt="" loading="lazy"><span>Dashboard</span></button>
+            <button type="button" class="gallery-thumb" data-index="1" role="tab" aria-selected="false" aria-label="View CRM deals pipeline" tabindex="-1"><img src="/assets/showcase/crm-deals.jpg" width="1440" height="900" alt="" loading="lazy"><span>CRM Pipeline</span></button>
+            <button type="button" class="gallery-thumb" data-index="2" role="tab" aria-selected="false" aria-label="View GST invoices" tabindex="-1"><img src="/assets/showcase/sales-invoices.jpg" width="1440" height="900" alt="" loading="lazy"><span>GST Invoices</span></button>
+            <button type="button" class="gallery-thumb" data-index="3" role="tab" aria-selected="false" aria-label="View Profit and Loss" tabindex="-1"><img src="/assets/showcase/finance-pnl.jpg" width="1440" height="900" alt="" loading="lazy"><span>Finance P&amp;L</span></button>
+            <button type="button" class="gallery-thumb" data-index="4" role="tab" aria-selected="false" aria-label="View Inventory products" tabindex="-1"><img src="/assets/showcase/inventory-products.jpg" width="1440" height="900" alt="" loading="lazy"><span>Inventory</span></button>
+            <button type="button" class="gallery-thumb" data-index="5" role="tab" aria-selected="false" aria-label="View Projects and work orders" tabindex="-1"><img src="/assets/showcase/projects.jpg" width="1440" height="900" alt="" loading="lazy"><span>Projects</span></button>
+            <button type="button" class="gallery-thumb" data-index="6" role="tab" aria-selected="false" aria-label="View HR payroll" tabindex="-1"><img src="/assets/showcase/hr-payroll.jpg" width="1440" height="900" alt="" loading="lazy"><span>HR Payroll</span></button>
+            <button type="button" class="gallery-thumb" data-index="7" role="tab" aria-selected="false" aria-label="View WhatsApp workspace" tabindex="-1"><img src="/assets/showcase/whatsapp-workspace.jpg" width="1440" height="900" alt="" loading="lazy"><span>WhatsApp</span></button>
+            <button type="button" class="gallery-thumb" data-index="8" role="tab" aria-selected="false" aria-label="View Automation builder" tabindex="-1"><img src="/assets/showcase/automation-builder.jpg" width="1440" height="900" alt="" loading="lazy"><span>Automation</span></button>
+            <button type="button" class="gallery-thumb" data-index="9" role="tab" aria-selected="false" aria-label="View Report Centre" tabindex="-1"><img src="/assets/showcase/reports.jpg" width="1440" height="900" alt="" loading="lazy"><span>Reports</span></button>
+            <button type="button" class="gallery-thumb" data-index="10" role="tab" aria-selected="false" aria-label="View Service tickets" tabindex="-1"><img src="/assets/showcase/service-tickets.jpg" width="1440" height="900" alt="" loading="lazy"><span>Service Tickets</span></button>
+            <button type="button" class="gallery-thumb" data-index="11" role="tab" aria-selected="false" aria-label="View Users and roles" tabindex="-1"><img src="/assets/showcase/admin-users.jpg" width="1440" height="900" alt="" loading="lazy"><span>Users &amp; Roles</span></button>
+          </div>
+        </div>
+
+        <div class="video-head" data-reveal>
+          <div>
+            <div class="eyebrow"><span class="eyebrow-num">▶</span> Product in Motion</div>
+            <h3>See the real workflows <em class="serif">in action.</em></h3>
+          </div>
+          <p>Recorded from the local demo workspace with browser automation. Clear screen capture, no audio, no stock footage.</p>
+        </div>
+
+        <div class="video-grid">
+          <article class="video-card" data-reveal>
+            <div class="browser-frame video-frame">
+              <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">tour / crm &amp; sales</span><span class="browser-tag">No audio</span></div>
+              <video controls muted playsinline preload="none" poster="/assets/showcase/poster-crm.jpg" aria-label="Screen recording of CRM leads, deals pipeline and GST invoices inside Tech Defenders One">
+                <source src="/assets/showcase/videos/crm-sales-tour.webm" type="video/webm">
+                Your browser does not support embedded video. <a href="/assets/showcase/videos/crm-sales-tour.webm">Download the CRM and Sales tour</a>.
+              </video>
+            </div>
+            <div class="video-meta">
+              <span class="video-kicker">Tour 01 · CRM &amp; Sales</span>
+              <h3>From lead to invoice, without leaving the workspace.</h3>
+              <p>Dashboard → Leads → filter by status → Deals pipeline → GST invoices.</p>
+            </div>
+          </article>
+
+          <article class="video-card" data-reveal style="--delay:120ms">
+            <div class="browser-frame video-frame">
+              <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">tour / finance, operations &amp; automation</span><span class="browser-tag">No audio</span></div>
+              <video controls muted playsinline preload="none" poster="/assets/showcase/poster-ops.jpg" aria-label="Screen recording of Profit and Loss, inventory products, Report Centre, Automation Builder and Service Tickets inside Tech Defenders One">
+                <source src="/assets/showcase/videos/finance-ops-tour.webm" type="video/webm">
+                Your browser does not support embedded video. <a href="/assets/showcase/videos/finance-ops-tour.webm">Download the Finance and Operations tour</a>.
+              </video>
+            </div>
+            <div class="video-meta">
+              <span class="video-kicker">Tour 02 · Finance, Inventory &amp; Automation</span>
+              <h3>From ledger to shop floor to automation.</h3>
+              <p>Profit &amp; Loss → Inventory products → Report Centre → Automation Builder → Service tickets.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SOLUTIONS ================= -->
+    <section class="section solutions" id="solutions">
+      <div class="container">
+        <div class="section-head center" data-reveal>
+          <div class="eyebrow"><span class="eyebrow-num">04</span> Business Solutions</div>
+          <h2>Built for the way <em class="serif">your team works.</em></h2>
+          <p>One platform, shaped by roles and responsibilities. Everyone works in the same system — with the right access, views and controls.</p>
+        </div>
+
+        <div class="solutions-grid">
+          <article class="solution-card" data-reveal>
+            <span class="solution-num" aria-hidden="true">01</span>
+            <span class="solution-icon"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg></span>
+            <h3>Small businesses</h3>
+            <p>Run sales, billing, stock, expenses and follow-ups from day one — without stitching together spreadsheets and messaging apps.</p>
+          </article>
+          <article class="solution-card is-featured" data-reveal style="--delay:80ms">
+            <span class="solution-num" aria-hidden="true">02</span>
+            <span class="solution-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg></span>
+            <h3>Growing companies</h3>
+            <p>Give every department a focused workspace while leadership keeps one connected view of pipeline, cash, stock, projects and people.</p>
+          </article>
+          <article class="solution-card" data-reveal style="--delay:160ms">
+            <span class="solution-num" aria-hidden="true">03</span>
+            <span class="solution-icon"><svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg></span>
+            <h3>Enterprises</h3>
+            <p>Operate multi-branch masters, granular permissions, approval workflows, data isolation and audit trails across large teams.</p>
+          </article>
+          <article class="solution-card" data-reveal>
+            <span class="solution-num" aria-hidden="true">04</span>
+            <span class="solution-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+            <h3>Sales teams</h3>
+            <p>Work every lead, move deals across a visual pipeline, send quotes faster and follow up on collections from one place.</p>
+          </article>
+          <article class="solution-card" data-reveal style="--delay:80ms">
+            <span class="solution-num" aria-hidden="true">05</span>
+            <span class="solution-icon"><svg class="icon" aria-hidden="true"><use href="#i-accounts"></use></svg></span>
+            <h3>Finance teams</h3>
+            <p>Stay on top of GST invoices, receipts, bank reconciliation, ledgers, receivables ageing and profit &amp; loss without re-keying data.</p>
+          </article>
+          <article class="solution-card" data-reveal style="--delay:160ms">
+            <span class="solution-num" aria-hidden="true">06</span>
+            <span class="solution-icon"><svg class="icon" aria-hidden="true"><use href="#i-factory"></use></svg></span>
+            <h3>Operations teams</h3>
+            <p>Coordinate purchase, warehouses, stock counts, manufacturing, projects and service SLAs with clear ownership at every step.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= INTEGRATIONS ================= -->
+    <section class="section integrations" id="integrations">
+      <div class="container">
+        <div class="section-head split" data-reveal>
+          <div>
+            <div class="eyebrow"><span class="eyebrow-num">05</span> Integrations</div>
+            <h2>Connected to the tools that <em class="serif">move your business.</em></h2>
+          </div>
+          <p class="section-aside">Tech Defenders One includes built-in integration surfaces for messaging, email and GST providers. Connections are enabled by your administrator with your own credentials — nothing is pre-connected in the local demo workspace.</p>
+        </div>
+
+        <div class="integration-grid">
+          <article class="integration-card" data-reveal>
+            <div class="integration-head">
+              <span class="integration-mark">BR</span>
+              <div><h3>Brevo &amp; SMTP Email</h3><span class="integration-tag">Email delivery</span></div>
+            </div>
+            <p>Transactional email, individual sends and bulk marketing campaigns through Brevo or your own SMTP server — with templates, queue and delivery logs.</p>
+            <div class="integration-foot"><span class="status-dot"></span> Needs provider credentials</div>
+          </article>
+          <article class="integration-card" data-reveal style="--delay:60ms">
+            <div class="integration-head">
+              <span class="integration-mark">91</span>
+              <div><h3>MSG91 Flow SMS</h3><span class="integration-tag">SMS</span></div>
+            </div>
+            <p>DLT-template SMS for time-sensitive customer updates, with mask-ready delivery logs and provider references for reconciliation.</p>
+            <div class="integration-foot"><span class="status-dot"></span> Needs provider credentials</div>
+          </article>
+          <article class="integration-card" data-reveal style="--delay:120ms">
+            <div class="integration-head">
+              <span class="integration-mark">WA</span>
+              <div><h3>Meta WhatsApp Cloud API</h3><span class="integration-tag">Messaging</span></div>
+            </div>
+            <p>Approved-template messaging via Meta Cloud API, alongside the embedded WhatsApp Workspace, CRM-synced contacts and reminders.</p>
+            <div class="integration-foot"><span class="status-dot"></span> Needs provider credentials</div>
+          </article>
+          <article class="integration-card" data-reveal>
+            <div class="integration-head">
+              <span class="integration-mark">GST</span>
+              <div><h3>Sandbox GST</h3><span class="integration-tag">e-Invoicing</span></div>
+            </div>
+            <p>e-Invoice IRN and e-Way Bill submission with immutable acknowledgement records, linked directly to GST invoices.</p>
+            <div class="integration-foot"><span class="status-dot"></span> Needs provider credentials</div>
+          </article>
+          <article class="integration-card" data-reveal style="--delay:60ms">
+            <div class="integration-head">
+              <span class="integration-mark">API</span>
+              <div><h3>API Keys &amp; Webhooks</h3><span class="integration-tag">Developer</span></div>
+            </div>
+            <p>Manage API keys, outbound event webhooks and request logs from the API &amp; Integration Hub for your own connected apps.</p>
+            <div class="integration-foot is-ready"><span class="status-dot"></span> Built into the platform</div>
+          </article>
+          <article class="integration-card" data-reveal style="--delay:120ms">
+            <div class="integration-head">
+              <span class="integration-mark">↗</span>
+              <div><h3>Manual Share Composer</h3><span class="integration-tag">Built-in fallback</span></div>
+            </div>
+            <p>Open your device's SMS or WhatsApp app with a prefilled message when no provider credit is configured — you review and press send.</p>
+            <div class="integration-foot is-ready"><span class="status-dot"></span> Works without provider setup</div>
+          </article>
+        </div>
+
+        <div class="integration-note" data-reveal>
+          <span class="note-icon"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg></span>
+          <p><strong>Transparent by default.</strong> Secrets stay on the server, recipients and provider IDs are masked in delivery logs, and the local demo clearly shows providers as not configured until credentials are supplied.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECURITY ================= -->
+    <section class="section security" id="security">
+      <div class="container">
+        <div class="security-panel" data-reveal>
+          <div class="security-copy">
+            <div class="eyebrow eyebrow-on-dark"><span class="eyebrow-num">06</span> Security &amp; Governance</div>
+            <h2>Your data. Your rules.<br><em class="serif">Full visibility.</em></h2>
+            <p class="security-lead">Security is part of every request — not an add-on. Authentication, permissions, organisation scoping and audit trails are enforced by the application itself.</p>
+            <ul class="security-list">
+              <li>
+                <span class="security-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+                <div><h3>Authentication &amp; session security</h3><p>Bcrypt-hashed passwords, signed HTTP-only SameSite=Strict session cookies, login rate limiting and revocable sessions.</p></div>
+              </li>
+              <li>
+                <span class="security-icon"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></span>
+                <div><h3>Role-based access control</h3><p>Module- and action-level permissions, per-user section visibility and super-admin-only controls — enforced on every API call.</p></div>
+              </li>
+              <li>
+                <span class="security-icon"><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg></span>
+                <div><h3>Organisation-level data isolation</h3><p>Records are scoped to the signed-in user's organisation, keeping workspaces separated by design.</p></div>
+              </li>
+              <li>
+                <span class="security-icon"><svg class="icon" aria-hidden="true"><use href="#i-files"></use></svg></span>
+                <div><h3>Audit &amp; security trails</h3><p>Audit log, security events, active session history, approval history and integration delivery logs stay reviewable in-app.</p></div>
+              </li>
+              <li>
+                <span class="security-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+                <div><h3>Hardened by default</h3><p>Content Security Policy, security headers, same-origin write protection and no public registration — access is provisioned by an administrator.</p></div>
+              </li>
+            </ul>
+          </div>
+          <div class="security-media">
+            <figure class="browser-frame security-frame">
+              <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / admin / security-centre</span><span class="browser-tag">Demo</span></div>
+              <img src="/assets/showcase/admin-security.jpg" width="1440" height="900" alt="Security Centre showing active sessions and devices with sign-in dates, methods, status and revoke controls" loading="lazy" decoding="async">
+            </figure>
+            <div class="security-chip">
+              <span class="chip-live"></span>
+              <div><strong>Role-governed access</strong><small>Permissions checked on every request</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PRODUCTIVITY & AUTOMATION ================= -->
+    <section class="section automation" id="automation">
+      <div class="container">
+        <div class="automation-grid">
+          <div class="automation-copy" data-reveal>
+            <div class="eyebrow"><span class="eyebrow-num">07</span> Productivity &amp; Automation</div>
+            <h2>Put routine work<br><em class="serif">on autopilot.</em></h2>
+            <p>Replace manual reminders and status chasing with rules your team can see and trust. Every workflow is explicit, traceable and safe to retry.</p>
+
+            <div class="automation-steps" aria-label="Automation workflow model">
+              <div class="step-card"><span>WHEN</span><strong>Business event</strong></div>
+              <span class="step-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"></use></svg></span>
+              <div class="step-card"><span>IF</span><strong>Conditions match</strong></div>
+              <span class="step-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"></use></svg></span>
+              <div class="step-card"><span>THEN</span><strong>Approved actions</strong></div>
+            </div>
+
+            <ul class="automation-list">
+              <li><span class="list-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Automation Builder</strong><span>Create WHEN → IF → THEN workflows with safe idempotent execution, retries and visible execution history.</span></div></li>
+              <li><span class="list-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Real operational triggers</strong><span>AMC expiry reminders, low-stock replenishment escalation and overdue-invoice follow-ups.</span></div></li>
+              <li><span class="list-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Follow-ups, assignment &amp; approvals</strong><span>Follow-up sequences, assignment rules, approval workflows and the Approval Center keep ownership clear.</span></div></li>
+              <li><span class="list-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Recurring work &amp; schedules</strong><span>Recurring invoices, payment and WhatsApp reminders, saved reports and scheduled report runs.</span></div></li>
+              <li><span class="list-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Human-controlled AI</strong><span>The AI Command Centre only reads modules the user can access, and suggested actions stay pending until an authorised person approves them.</span></div></li>
+              <li><span class="list-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Operations Inbox &amp; notifications</strong><span>Surface items that need attention across modules instead of hunting through screens.</span></div></li>
+            </ul>
+          </div>
+
+          <div class="automation-media" data-reveal style="--delay:120ms">
+            <div class="browser-frame automation-frame">
+              <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">workspace / automations / builder</span><span class="browser-tag">Demo</span></div>
+              <img src="/assets/showcase/automation-builder.jpg" width="1440" height="900" alt="Automation Builder showing the WHEN IF THEN model and active automations for AMC renewal, low stock escalation and overdue invoice reminders" loading="lazy" decoding="async">
+            </div>
+            <div class="automation-chip"><span class="chip-live"></span><div><strong>Audit-ready automation</strong><small>Execution history stays visible for support and audit</small></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FAQ ================= -->
+    <section class="section faq" id="faq">
+      <div class="container faq-layout">
+        <div class="faq-intro" data-reveal>
+          <div class="eyebrow"><span class="eyebrow-num">08</span> FAQ</div>
+          <h2>Questions,<br><em class="serif">answered.</em></h2>
+          <p>Straight answers about what Tech Defenders One does, how access works and what is actually connected.</p>
+          <div class="faq-contact-card">
+            <span class="faq-contact-icon"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg></span>
+            <div><strong>Need access or a walkthrough?</strong><span>Contact your workspace administrator or email <a href="mailto:support@techdefenderss.com">support@techdefenderss.com</a>.</span></div>
+          </div>
+        </div>
+
+        <div class="faq-list" data-reveal style="--delay:100ms">
+          <div class="faq-item is-open">
+            <button type="button" class="faq-q" id="faq-q-1" aria-expanded="true" aria-controls="faq-a-1"><span>What is Tech Defenders One?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-1" role="region" aria-labelledby="faq-q-1"><div><p>Tech Defenders One is a unified business operating system that connects CRM, sales, purchase, finance, GST, inventory, manufacturing, HR, projects, service, marketing, WhatsApp, automation, reporting and administration in one role-governed workspace.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-2" aria-expanded="false" aria-controls="faq-a-2"><span>Is public registration available?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-2" role="region" aria-labelledby="faq-q-2"><div><p>No. Access is provisioned by your Super Administrator, who creates users and assigns roles. The only public entry point is Login — there is no self-service registration on this website.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-3" aria-expanded="false" aria-controls="faq-a-3"><span>Does it support GST invoices and e-invoicing?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-3" role="region" aria-labelledby="faq-q-3"><div><p>Yes. You can create GST invoices with print and PDF output, monitor CGST, SGST and IGST on the GST Dashboard, and submit e-Invoice IRN / e-Way Bill requests through the Sandbox GST integration once provider credentials are configured. The local demo workspace does not ship connected to a GST provider.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-4" aria-expanded="false" aria-controls="faq-a-4"><span>Which business functions are covered?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-4" role="region" aria-labelledby="faq-q-4"><div><p>CRM &amp; leads, sales &amp; invoicing, purchase, finance &amp; accounting, GST, inventory &amp; warehouses, manufacturing &amp; MRP, HR &amp; payroll, projects &amp; tasks, service &amp; support, WhatsApp, email &amp; campaigns, automation, analytics &amp; reports, documents &amp; import, AI Command Centre and administration — all verified in the running workspace.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-5" aria-expanded="false" aria-controls="faq-a-5"><span>Can I control what each role sees and does?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-5" role="region" aria-labelledby="faq-q-5"><div><p>Yes. Permissions are enforced on every API call at module and action level, with per-user section visibility, organisation-scoped records and super-admin-only controls. Administrators can add users, change roles, reset passwords, deactivate accounts and revoke active sessions.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-6" aria-expanded="false" aria-controls="faq-a-6"><span>Are email, SMS and WhatsApp live out of the box?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-6" role="region" aria-labelledby="faq-q-6"><div><p>The workspaces are built in: Email Center templates and campaigns, WhatsApp Workspace with reminders, templates and notes, plus a manual share composer for SMS and WhatsApp. Live delivery needs your own Brevo / SMTP, MSG91 or Meta WhatsApp Cloud API credentials enabled by an administrator. In the local demo, providers are shown as not configured so nothing is claimed or sent.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-7" aria-expanded="false" aria-controls="faq-a-7"><span>Can I bring existing business data into the platform?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-7" role="region" aria-labelledby="faq-q-7"><div><p>Yes. Smart Data Import inspects ZIP, CSV, XLSX, XLS, JSON, PDF and XML files on the server and shows a review step before anything is imported. Data Package Studio groups client files into one controlled handoff, and My Data Backup handles backup and recovery.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-8" aria-expanded="false" aria-controls="faq-a-8"><span>Does the AI act on its own?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-8" role="region" aria-labelledby="faq-q-8"><div><p>No. The AI Command Centre only uses modules the signed-in user is permitted to access, and every suggested action stays in a pending queue until an authorised person approves it. Approved actions create auditable records such as tasks.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-9" aria-expanded="false" aria-controls="faq-a-9"><span>Is there an audit trail?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-9" role="region" aria-labelledby="faq-q-9"><div><p>Yes. Audit events, security events, active sessions and device history, approval decisions, automation execution history and provider delivery logs are recorded in the application for review by authorised users.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q" id="faq-q-10" aria-expanded="false" aria-controls="faq-a-10"><span>Does it work on mobile and smaller laptops?</span><span class="faq-icon" aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-a-10" role="region" aria-labelledby="faq-q-10"><div><p>Yes. The public website, login experience and authenticated workspace are responsive. The workspace navigation collapses into a mobile drawer, dense tables adapt to smaller screens, and layouts are usable down to 360px-wide phones.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FINAL CTA ================= -->
+    <section class="final-cta" id="contact">
+      <div class="cta-rings" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="container final-cta-inner" data-reveal>
+        <div class="eyebrow eyebrow-on-dark centered"><span class="eyebrow-dot"></span> Authorized access only</div>
+        <h2>Take Complete Control<br> of Your <em class="serif">Business.</em></h2>
+        <p>One secure workspace for every team, every process and every decision.</p>
+        <div class="final-cta-actions">
+          <a class="btn btn-gold btn-lg" href="/login">Login to Tech Defenders One <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </div>
+        <p class="final-contact">Need access or have a question? <a href="mailto:support@techdefenderss.com">support@techdefenderss.com</a></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#home" aria-label="Tech Defenders One — Home">
+          <span class="brand-mark"><img src="/assets/tech-defenders-logo.webp" width="40" height="40" alt="Tech Defenders One logo" loading="lazy"></span>
+          <span class="brand-copy"><span class="brand-name">TECH DEFENDERS</span><span class="brand-product">ONE</span></span>
+        </a>
+        <p class="footer-tagline">Protecting Your Digital Future.</p>
+        <p class="footer-blurb">A unified, role-governed business operating system built for Indian businesses and modern teams — from first lead to final ledger.</p>
+        <div class="footer-badges"><span>Built in India</span><span>GST-ready</span><span>Audit-ready</span></div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="#platform">Platform overview</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#gallery">Product gallery</a></li>
+          <li><a href="#integrations">Integrations</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#automation">Automation</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Explore modules</h4>
+        <ul>
+          <li><a href="#features" data-feature-link="crm">CRM &amp; leads</a></li>
+          <li><a href="#features" data-feature-link="sales">Sales &amp; invoices</a></li>
+          <li><a href="#features" data-feature-link="finance">Finance &amp; GST</a></li>
+          <li><a href="#features" data-feature-link="operations">Purchase &amp; inventory</a></li>
+          <li><a href="#features" data-feature-link="delivery">Projects &amp; service</a></li>
+          <li><a href="#features" data-feature-link="people">HR &amp; payroll</a></li>
+          <li><a href="#features" data-feature-link="growth">Marketing &amp; WhatsApp</a></li>
+          <li><a href="#features" data-feature-link="intelligence">Reports, AI &amp; admin</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-contact">
+        <h4>Contact</h4>
+        <a class="footer-mail" href="mailto:support@techdefenderss.com"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> support@techdefenderss.com</a>
+        <p>Access is provisioned by your Super Administrator. There is no public registration.</p>
+        <a class="btn btn-ink btn-sm footer-login" href="/login">Login <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 Tech Defenders One. All rights reserved.</span>
+      <span>One Platform. Complete Business Control.</span>
+    </div>
   </footer>
 
-  <script>
-    // Scroll Animation Observer
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('active');
-        }
-      });
-    }, {
-      threshold: 0.1,
-      rootMargin: "0px 0px -50px 0px"
-    });
+  <!-- ================= LIGHTBOX ================= -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" aria-hidden="true">
+    <button type="button" class="lightbox-btn lightbox-close" id="lightboxClose" aria-label="Close preview"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    <button type="button" class="lightbox-btn lightbox-prev" id="lightboxPrev" aria-label="Previous screenshot"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImage" src="/assets/showcase/dashboard.jpg" alt="">
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+    <button type="button" class="lightbox-btn lightbox-next" id="lightboxNext" aria-label="Next screenshot"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+  </div>
 
-    document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach((el) => {
-      observer.observe(el);
-    });
-  </script>
+  <script src="/js/landing-redesign.js" defer></script>
 </body>
 </html>
-
