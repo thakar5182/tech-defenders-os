@@ -536,23 +536,27 @@ Core.route('admin/integrations', async () => {
   document.querySelectorAll('[data-provider-test]').forEach(button => button.onclick = () => Pages.testIntegration(button.dataset.providerTest));
 });
 
-Pages.openManualMessage = channel => Core.formModal({
-  title: channel === 'sms' ? 'Free manual SMS composer' : 'Free manual WhatsApp chat',
+Pages.openManualMessage = channel => {
+  if (channel === 'whatsapp' && Core.WhatsAppShare) {
+    return Core.WhatsAppShare.open({ title: 'WhatsApp Composer', message: 'Hello from Tech Defenders.' });
+  }
+  return Core.formModal({
+  title: 'Free manual SMS composer',
   fields: [
     { name: 'to', label: 'Mobile with country code *', required: true, placeholder: '+919876543210' },
     { name: 'message', label: 'Message *', type: 'textarea', required: true, value: 'Hello from Tech Defenders.' }
   ],
-  submitLabel: channel === 'sms' ? 'Open SMS app' : 'Open WhatsApp',
+  submitLabel: 'Open SMS app',
   onSubmit: async values => {
     let mobile = String(values.to || '').replace(/\D/g, '');
     if (mobile.length === 10) mobile = '91' + mobile;
     if (mobile.length < 11 || mobile.length > 15) throw new Error('Use a valid mobile number with country code');
     const message = encodeURIComponent(String(values.message || '').trim());
-    if (channel === 'sms') window.location.href = `sms:+${mobile}?body=${message}`;
-    else window.open(`https://wa.me/${mobile}?text=${message}`, '_blank', 'noopener,noreferrer');
+    window.location.href = `sms:+${mobile}?body=${message}`;
     toast('Composer opened', 'Review the recipient and press Send in your device app.', 'success');
   }
 });
+};
 
 Pages.testIntegration = provider => {
   if (provider === 'gst') {

@@ -1,0 +1,1328 @@
+/* ==========================================================================
+   TOKARI CITRUS DESIGN SYSTEM FOR TECH DEFENDERS OS
+   Visual Source of Truth: https://demo.codeandchill.store/tokari/
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap');
+
+:root,
+[data-theme="light"] {
+  /* Tokari Citrus Light Tokens */
+  --bg: #f1efea;
+  --frame: #fdfdfd;
+  --card: #fdfdfd;
+  --card-2: #f5f4f2;
+  --card-3: rgba(21, 21, 20, 0.05);
+  --well: #edece8;
+  --card-glass: rgba(253, 253, 253, 0.72);
+
+  --ink: #171614;
+  --ink-2: #363430;
+  --muted: #67655f;
+  --line: rgba(21, 21, 20, 0.07);
+  --line-2: rgba(21, 21, 20, 0.13);
+  --track: #efede8;
+
+  /* Tokari Accents */
+  --accent: #151515;
+  --accent-hi: #363636;
+  --accent-ink: #fafaf8;
+  --accent-soft: #eaeaea;
+
+  --accent-2: #c5ee5c;
+  --accent-2-ink: #141414;
+  --accent-2-soft: #ebf8c9;
+  --accent-2-line: #829d3c;
+  --accent-2-text: #667b30;
+
+  --warm: #ff8a5b;
+  --mid: #f4d23c;
+  --sunrise: linear-gradient(118deg, #ff8a5b 0%, #f4d23c 52%, #c5ee5c 100%);
+  --panel: #151515;
+  --panel-2: #2a2a29;
+  --panel-ink: #fafaf8;
+
+  /* Semantic Status */
+  --good: #1d7442;
+  --good-soft: #e2f2e7;
+  --bad: #b3261e;
+  --bad-soft: #fbe4e1;
+  --warn: #9a520a;
+  --warn-soft: #fdeedd;
+  --info: #285da3;
+  --info-soft: #e3ebf7;
+
+  /* Tokari Layout & Motion */
+  --app-pad: 14px;
+  --side-w: 248px;
+  --side-mini: 78px;
+  --top-h: 52px;
+  --max: 1560px;
+  --gap: 14px;
+  --pad: 18px;
+  --radius: 20px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+
+  --shadow: 0 1px 2px rgba(40, 36, 24, 0.04), 0 10px 26px -18px rgba(40, 36, 24, 0.18);
+  --shadow-modal: 0 2px 6px rgba(40, 36, 24, 0.06), 0 30px 64px -24px rgba(40, 36, 24, 0.30), inset 0 0 0 1px rgba(21, 21, 20, 0.07);
+
+  --font: 'Urbanist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'Urbanist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Bridge Tech Defenders OS variables */
+  --canvas: var(--bg);
+  --surface: var(--card);
+  --surface-2: var(--card-2);
+  --surface-3: var(--card-3);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-muted: var(--muted);
+  --border: var(--line);
+  --border-strong: var(--line-2);
+  --gold: var(--accent-2);
+  --gold-strong: var(--accent-2-line);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hi);
+}
+
+[data-theme="dark"] {
+  --bg: #0c0b0a;
+  --frame: #1a1917;
+  --card: #1a1917;
+  --card-2: #252321;
+  --card-3: rgba(238, 238, 236, 0.06);
+  --well: #2e2c29;
+  --card-glass: rgba(26, 25, 23, 0.72);
+
+  --ink: #eeeeec;
+  --ink-2: #d3d2cf;
+  --muted: #acaaa5;
+  --line: rgba(238, 238, 236, 0.08);
+  --line-2: rgba(238, 238, 236, 0.15);
+  --track: #2a2926;
+
+  --accent: #eae9e6;
+  --accent-hi: #c9c8c6;
+  --accent-ink: #141414;
+  --accent-soft: #3b3a38;
+
+  --accent-2: #c5ee5c;
+  --accent-2-ink: #141414;
+  --accent-2-soft: #3c4425;
+  --accent-2-line: #c5ee5c;
+  --accent-2-text: #c5ee5c;
+
+  --panel: #272623;
+  --panel-2: #3a3936;
+  --panel-ink: #fafaf8;
+
+  --good: #7fd49b;
+  --good-soft: #17301f;
+  --bad: #ff9c92;
+  --bad-soft: #3a1a17;
+  --warn: #f5b961;
+  --warn-soft: #36260f;
+  --info: #96bdf2;
+  --info-soft: #172537;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-modal: 0 2px 8px rgba(0, 0, 0, 0.45), 0 32px 64px -24px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(238, 238, 236, 0.08);
+
+  --canvas: var(--bg);
+  --surface: var(--card);
+  --surface-2: var(--card-2);
+  --surface-3: var(--card-3);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-muted: var(--muted);
+  --border: var(--line);
+  --border-strong: var(--line-2);
+  --gold: var(--accent-2);
+  --gold-strong: var(--accent-2-line);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hi);
+}
+
+/* ==========================================================================
+   BASE TYPOGRAPHY
+   ========================================================================== */
+html, body {
+  background-color: var(--bg) !important;
+  color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+h1, .page-title, .command-hero h1 {
+  font-family: var(--font-head) !important;
+  font-size: clamp(28px, 2.6vw, 38px) !important;
+  font-weight: 600 !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.025em !important;
+  color: var(--ink) !important;
+}
+
+h2, .card-title, .command-panel-head h2 {
+  font-family: var(--font-head) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--ink) !important;
+}
+
+/* ==========================================================================
+   TOKARI FLOATING FRAME SHELL & SIDEBAR
+   ========================================================================== */
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+  padding: var(--app-pad) !important;
+  gap: 18px !important;
+  background: var(--bg) !important;
+  align-items: flex-start;
+}
+
+.sidebar {
+  width: var(--side-w) !important;
+  height: calc(100dvh - (var(--app-pad) * 2)) !important;
+  position: sticky !important;
+  top: var(--app-pad) !important;
+  background: var(--frame) !important;
+  border: none !important;
+  border-radius: calc(var(--radius) + 4px) !important;
+  box-shadow: var(--shadow) !important;
+  padding: 12px 10px 10px !important;
+  transition: width 0.26s var(--ease), padding 0.26s var(--ease), background-color 0.2s var(--ease) !important;
+  flex-shrink: 0;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar::-webkit-scrollbar { display: none; }
+
+.app-shell.collapsed .sidebar {
+  width: var(--side-mini) !important;
+  padding: 12px 8px 10px !important;
+}
+
+.side-brand {
+  background: transparent !important;
+  padding: 0 4px 4px 6px !important;
+  border-bottom: none !important;
+  flex-shrink: 0;
+}
+
+.side-brand-text b {
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+}
+
+.side-brand-text span {
+  color: var(--muted) !important;
+}
+
+.sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sidebar-nav::-webkit-scrollbar { display: none; }
+
+.sidebar .nav-item {
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 10px 0 10px !important;
+  gap: 10px !important;
+  border-radius: var(--radius-pill) !important;
+  color: var(--ink-2) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  flex-shrink: 0;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease) !important;
+}
+
+.sidebar .nav-item:hover {
+  background: var(--card-2) !important;
+  color: var(--ink) !important;
+}
+
+/* Tokari Signature Citrus Lime Active Pill */
+.sidebar .nav-item.active {
+  background: var(--accent-2) !important;
+  color: var(--accent-2-ink) !important;
+  font-weight: 600 !important;
+}
+.sidebar .nav-item::before,
+.sidebar .nav-item.active::before {
+  display: none !important;
+  content: none !important;
+}
+
+.side-eyebrow {
+  padding: 4px 10px 1px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.app-shell.collapsed .side-eyebrow {
+  display: none;
+}
+
+/* Tokari Dark Footer Panel inside Sidebar */
+.side-foot {
+  margin-top: 8px !important;
+  flex-shrink: 0;
+  background: var(--panel) !important;
+  color: var(--panel-ink) !important;
+  border-radius: 14px !important;
+  padding: 9px 12px !important;
+  border: none !important;
+}
+
+.side-foot b,
+.side-foot span,
+.side-foot .side-user-meta b,
+.side-foot .side-user-meta span {
+  color: var(--panel-ink) !important;
+}
+
+.side-foot .avatar {
+  background: var(--accent-2) !important;
+  color: var(--accent-2-ink) !important;
+  font-weight: 700 !important;
+}
+
+/* ==========================================================================
+   TOKARI BORDERLESS FLOATING TOPBAR
+   ========================================================================== */
+.main-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: transparent !important;
+}
+
+.topbar {
+  height: var(--top-h) !important;
+  min-height: var(--top-h) !important;
+  padding: 0 !important;
+  gap: 8px !important;
+  background: transparent !important;
+  border-bottom: none !important;
+  position: relative !important;
+}
+
+.topbar-context {
+  display: none !important;
+}
+
+.global-search {
+  height: 46px !important;
+  flex: 0 1 420px !important;
+  background: var(--card) !important;
+  border: none !important;
+  border-radius: var(--radius-pill) !important;
+  box-shadow: var(--shadow) !important;
+  padding: 0 8px 0 16px !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gs-kbd {
+  margin-left: auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  border: 1px solid var(--line);
+}
+
+.global-search input {
+  background: transparent !important;
+  border: none !important;
+  color: var(--ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 50% !important;
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: none !important;
+  box-shadow: var(--shadow) !important;
+  transition: background-color 0.2s var(--ease), transform 0.15s var(--ease) !important;
+}
+
+.icon-btn:hover {
+  background: var(--card-2) !important;
+}
+
+.org-chip,
+#btn-user {
+  height: 46px !important;
+  border-radius: var(--radius-pill) !important;
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: none !important;
+  box-shadow: var(--shadow) !important;
+  padding: 0 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+
+#btn-user {
+  width: auto !important;
+  padding: 0 8px !important;
+}
+
+#btn-user .avatar {
+  background: var(--accent-2) !important;
+  color: var(--accent-2-ink) !important;
+  font-weight: 700 !important;
+}
+
+/* ==========================================================================
+   MAIN CONTENT, DASHBOARD & TOKARI CARDS
+   ========================================================================== */
+.content {
+  width: 100%;
+  max-width: var(--max) !important;
+  padding: 14px 0 20px !important;
+  background: transparent !important;
+}
+
+.command-hero {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 0 14px !important;
+}
+
+.command-hero span {
+  color: var(--muted) !important;
+}
+
+.command-hero p {
+  color: var(--muted) !important;
+}
+
+.command-metrics {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: var(--gap) !important;
+}
+
+@media (max-width: 1100px) {
+  .command-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 600px) {
+  .command-metrics { grid-template-columns: 1fr !important; }
+}
+
+.command-metrics > *,
+.command-panel,
+.card,
+.panel,
+.kpi,
+.kpi-card,
+.stat-card,
+.widget,
+.workspace-head,
+.workspace-tabs,
+.workspace-app-card,
+.app-dock {
+  background: var(--card) !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: var(--radius) !important;
+  padding: var(--pad) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--ink) !important;
+  transition: background-color 0.2s var(--ease), transform 0.18s var(--ease) !important;
+}
+
+.workspace-tabs {
+  padding: 10px 14px !important;
+  scrollbar-width: none !important;
+}
+.workspace-tabs::-webkit-scrollbar,
+.workspace-nav::-webkit-scrollbar {
+  display: none !important;
+}
+
+.workspace-head input,
+.workspace-filter input {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.command-panel-head {
+  border-bottom: none !important;
+}
+
+.pulse-badge {
+  background: var(--card-2) !important;
+  color: var(--ink) !important;
+  border: none !important;
+}
+
+[data-theme="dark"] .app-dock-group,
+[data-theme="dark"] .app-dock-link,
+[data-theme="dark"] .workspace-app-card {
+  background: var(--card-2) !important;
+  color: var(--ink) !important;
+  border: none !important;
+}
+
+.funnel-line i {
+  background: var(--track) !important;
+}
+.funnel-line i b {
+  background: var(--accent-2) !important;
+}
+
+/* Tokari Sunrise Gradient Accent on Primary/First Highlight Metric */
+.command-metrics > *:first-child {
+  background: var(--sunrise) !important;
+  color: #141414 !important;
+}
+.command-metrics > *:first-child * {
+  color: #141414 !important;
+}
+
+.trend-chart {
+  background: transparent !important;
+  border: none !important;
+}
+
+.funnel-line span,
+.funnel-line strong {
+  color: var(--ink) !important;
+}
+
+/* ==========================================================================
+   BUTTONS, INPUTS, TABLES & MODALS
+   ========================================================================== */
+.btn,
+button.primary,
+.btn-primary,
+.btn-gold,
+.btn-outline {
+  height: 42px;
+  padding: 0 18px !important;
+  border-radius: var(--radius-pill) !important;
+  font-family: var(--font) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  transition: background-color 0.2s var(--ease), transform 0.15s var(--ease), box-shadow 0.2s var(--ease) !important;
+}
+
+.btn-primary,
+button.primary,
+.btn-gold {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border: none !important;
+}
+
+.btn-primary:hover,
+button.primary:hover,
+.btn-gold:hover {
+  background: var(--accent-hi) !important;
+}
+
+.btn-outline,
+.btn-ghost,
+.btn:not(.primary):not(.btn-primary):not(.btn-gold):not(.btn-accent) {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 1px var(--line-2) !important;
+}
+
+.btn-accent {
+  background: var(--accent-2) !important;
+  color: var(--accent-2-ink) !important;
+  border: none !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-2) !important;
+  border-radius: var(--radius-sm) !important;
+  font-family: var(--font) !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: var(--accent) !important;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 10px 10px !important;
+}
+
+tbody tr {
+  height: 52px !important;
+  border-bottom: 1px solid var(--line) !important;
+  transition: background-color 0.15s var(--ease) !important;
+}
+
+tbody tr:hover {
+  background: var(--card-2) !important;
+}
+
+tbody td {
+  color: var(--ink) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 8px 10px !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+tbody td .btn,
+tbody td button {
+  height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+  white-space: nowrap !important;
+}
+
+/* Modals & Dropdowns */
+.dropdown,
+.search-pop,
+.modal-card,
+.modal-content {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: none !important;
+  border-radius: 24px !important;
+  box-shadow: var(--shadow-modal) !important;
+  animation: tokariPop 0.22s var(--ease);
+}
+
+@keyframes tokariPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tokariSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tokariGrowY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes tokariGrowX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes tokariToastIn {
+  from { opacity: 0; transform: translateX(18px) scale(0.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes flash {
+  0% { color: var(--accent-2-line); }
+  100% { color: inherit; }
+}
+
+/* ==========================================================================
+   TOKARI MOTION SYSTEM ACROSS ALL PAGES & COMPONENTS
+   ========================================================================== */
+#content > * {
+  animation: tokariSlideUp 0.34s var(--ease) both;
+}
+
+.command-metrics > *,
+.workspace-grid > *,
+.app-dock-grid > * {
+  animation: tokariSlideUp 0.38s var(--ease) both;
+}
+
+.command-metrics > *:nth-child(1),
+.workspace-grid > *:nth-child(1),
+.app-dock-grid > *:nth-child(1) { animation-delay: 0.03s; }
+.command-metrics > *:nth-child(2),
+.workspace-grid > *:nth-child(2),
+.app-dock-grid > *:nth-child(2) { animation-delay: 0.06s; }
+.command-metrics > *:nth-child(3),
+.workspace-grid > *:nth-child(3),
+.app-dock-grid > *:nth-child(3) { animation-delay: 0.09s; }
+.command-metrics > *:nth-child(4),
+.workspace-grid > *:nth-child(4),
+.app-dock-grid > *:nth-child(4) { animation-delay: 0.12s; }
+.command-metrics > *:nth-child(5),
+.workspace-grid > *:nth-child(5),
+.app-dock-grid > *:nth-child(5) { animation-delay: 0.15s; }
+.command-metrics > *:nth-child(6),
+.workspace-grid > *:nth-child(6),
+.app-dock-grid > *:nth-child(6) { animation-delay: 0.18s; }
+.command-metrics > *:nth-child(7),
+.workspace-grid > *:nth-child(7),
+.app-dock-grid > *:nth-child(7) { animation-delay: 0.21s; }
+.command-metrics > *:nth-child(8),
+.workspace-grid > *:nth-child(8),
+.app-dock-grid > *:nth-child(8) { animation-delay: 0.24s; }
+
+/* Card & Tile Hover Lift */
+.command-metrics > *:hover,
+.workspace-app-card:hover,
+.app-dock-group:hover {
+  transform: translateY(-2px);
+}
+
+/* Interactive Button & Nav Micro-Interactions */
+.btn:hover,
+button.primary:hover,
+.btn-primary:hover,
+.btn-gold:hover,
+.btn-outline:hover,
+.icon-btn:hover,
+.org-chip:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active,
+button.primary:active,
+.btn-primary:active,
+.btn-gold:active,
+.btn-outline:active,
+.icon-btn:active,
+.org-chip:active,
+.sidebar .nav-item:active {
+  transform: scale(0.97);
+}
+
+.sidebar .nav-item:hover .nav-ico {
+  transform: translateX(2px);
+  transition: transform 0.2s var(--ease);
+}
+
+/* Chart & Funnel Entrance Animations */
+.trend-column i {
+  transform-origin: bottom center;
+  animation: tokariGrowY 0.55s var(--ease) 0.15s both;
+}
+
+.funnel-line i b {
+  transform-origin: left center;
+  animation: tokariGrowX 0.6s var(--ease) 0.15s both;
+}
+
+/* Toast Notifications */
+.toast {
+  animation: tokariToastIn 0.28s var(--ease) both !important;
+}
+
+/* ==========================================================================
+   TOKARI 12-COLUMN OVERVIEW BENTO LAYOUT
+   ========================================================================== */
+.side-fold {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: var(--card-2);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.side-fold:hover { background: var(--well); }
+.app-shell.collapsed .side-fold { transform: rotate(180deg); margin-left: 0; }
+.app-shell.collapsed .side-brand-text { display: none; }
+
+@media (min-width: 901px) {
+  #btn-collapse { display: none !important; }
+}
+
+.tokari-phead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.tokari-phead h1 {
+  margin: 0 0 4px !important;
+  font-size: clamp(28px, 2.6vw, 38px) !important;
+  font-weight: 600 !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.025em !important;
+}
+.tokari-phead p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.tokari-phead-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tokari-pill-select {
+  height: 42px !important;
+  border-radius: 999px !important;
+  padding: 0 14px !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 1px var(--line-2) !important;
+  font-weight: 600 !important;
+}
+
+.tokari-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.tokari-span-5 { grid-column: span 5; }
+.tokari-span-4 { grid-column: span 4; }
+.tokari-span-3 { grid-column: span 3; }
+
+@media (max-width: 1180px) {
+  .tokari-span-5, .tokari-span-4 { grid-column: span 6; }
+  .tokari-span-3 { grid-column: span 12; flex-direction: row !important; }
+}
+@media (max-width: 768px) {
+  .tokari-span-5, .tokari-span-4, .tokari-span-3 { grid-column: span 12; flex-direction: column !important; }
+}
+
+.tokari-card, .tokari-sunrise, .tokari-slab {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 20px 20px !important;
+  border-radius: 20px !important;
+}
+.tokari-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tokari-mini-card {
+  flex: 1;
+  text-decoration: none;
+}
+
+.tokari-chead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tokari-chead h2 {
+  margin: 0 0 2px !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+.tokari-chead p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tokari-seg-pill, .tokari-soft-chip, .tokari-lime-chip, .tokari-dark-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tokari-seg-pill, .tokari-soft-chip {
+  background: var(--card-2);
+  color: var(--ink);
+}
+.tokari-lime-chip {
+  background: var(--accent-2-soft);
+  color: var(--accent-2-text);
+}
+.tokari-dark-chip {
+  background: rgba(20, 20, 20, 0.14);
+  color: #141414;
+}
+
+.tokari-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 14px;
+  flex-wrap: wrap;
+}
+.tokari-big-num {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+.tokari-med-num {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink);
+}
+.tokari-muted {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* Tokari Capsule Bar Chart */
+/* Hide noisy 18-card App Launcher dock on Dashboard (All Apps remains in sidebar) */
+.tokari-overview .app-dock {
+  display: none !important;
+}
+
+.tokari-capsules {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+  height: 188px;
+  padding-top: 10px;
+}
+.tokari-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+.tokari-cap-track {
+  width: 100%;
+  max-width: 44px;
+  flex: 1;
+  background: var(--track);
+  border-radius: 999px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  padding: 4px;
+}
+.tokari-cap-fill {
+  width: 100%;
+  background: var(--well);
+  border-radius: 999px;
+  position: relative;
+  transform-origin: bottom center;
+  animation: tokariGrowY 0.55s var(--ease) 0.12s both;
+  transition: background-color 0.2s var(--ease);
+}
+.tokari-cap.is-current .tokari-cap-fill {
+  background: var(--accent);
+}
+.tokari-cap-lime {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent-2);
+}
+.tokari-cap b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Tokari Sunrise Gradient Card */
+.tokari-sunrise {
+  background: var(--sunrise) !important;
+  color: #141414 !important;
+}
+.tokari-sunrise h2, .tokari-sunrise p, .tokari-sunrise strong, .tokari-sunrise small, .tokari-sunrise span {
+  color: #141414 !important;
+}
+.tokari-sunrise p, .tokari-sunrise small { opacity: 0.78; }
+.tokari-wallet-mid {
+  margin: 22px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tokari-wallet-lbl { font-size: 13px; font-weight: 600; }
+.tokari-wallet-bal { font-size: 36px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+.tokari-wallet-actions { display: flex; gap: 10px; }
+.tokari-circle-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #141414;
+  color: #fafaf8 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.18s var(--ease), background-color 0.18s var(--ease);
+}
+.tokari-circle-btn:hover { transform: translateY(-2px) scale(1.04); background: #2a2a29; }
+
+/* Tokari 20-Tick Meter & Sparkline */
+.tokari-meter {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  height: 28px;
+  margin: 10px 0 6px;
+}
+.tokari-meter i {
+  display: block;
+  border-radius: 3px;
+  background: var(--track);
+}
+.tokari-meter i.on {
+  background: var(--accent-2);
+}
+
+.tokari-spark-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+.tokari-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 36px;
+}
+.tokari-spark i {
+  display: block;
+  width: 4px;
+  border-radius: 3px;
+  background: var(--line-2);
+}
+.tokari-spark i:last-child { background: var(--accent-2-line); }
+
+/* Tokari Dark Contrast Slab */
+.tokari-slab {
+  background: var(--panel) !important;
+  color: var(--panel-ink) !important;
+}
+.tokari-slab h2, .tokari-slab p, .tokari-slab b, .tokari-slab strong {
+  color: var(--panel-ink) !important;
+}
+.tokari-slab p { opacity: 0.72; }
+.tokari-slab-link {
+  color: var(--accent-2) !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tokari-slab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tokari-slab-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  color: var(--panel-ink) !important;
+  text-decoration: none;
+  transition: transform 0.16s var(--ease);
+}
+.tokari-slab-item:hover { transform: translateY(-1px); }
+.tokari-slab-item small { display: block; opacity: 0.72; color: var(--panel-ink) !important; }
+.tokari-slab-empty {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.tokari-bento > * {
+  animation: tokariSlideUp 0.38s var(--ease) both;
+}
+.tokari-bento > *:nth-child(1) { animation-delay: 0.04s; }
+.tokari-bento > *:nth-child(2) { animation-delay: 0.08s; }
+.tokari-bento > *:nth-child(3) { animation-delay: 0.12s; }
+.tokari-bento > *:nth-child(4) { animation-delay: 0.16s; }
+.tokari-bento > *:nth-child(5) { animation-delay: 0.20s; }
+.tokari-bento > *:nth-child(6) { animation-delay: 0.24s; }
+
+/* Workspace & List Dark Mode Contrast + Grid Alignment */
+.workspace-header,
+.workspace-overview-hero,
+.workspace-banner,
+.workspace-hero,
+.workspace-kpi,
+.world-clock-panel,
+.data-table-shell,
+.table-wrap,
+.tbl-wrap,
+.app-launcher {
+  background: var(--card) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border: none !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+.all-app-card {
+  background: var(--card-2) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border: none !important;
+  border-radius: 16px !important;
+}
+
+.app-launcher h2,
+.app-launcher h3,
+.all-app-card b,
+.all-app-card strong,
+.all-app-card div {
+  color: var(--ink) !important;
+}
+
+.workspace-overview-hero > span,
+.workspace-title small {
+  color: var(--accent-2-text) !important;
+}
+
+.workspace-overview-hero > h2,
+.workspace-overview-hero > h1 {
+  color: var(--ink) !important;
+}
+
+.workspace-overview-hero > p,
+.workspace-title p,
+.workspace-tab,
+.page-head-copy p,
+.crumbs,
+.crumbs b,
+.muted,
+small.muted {
+  color: var(--muted) !important;
+}
+
+.workspace-tab:hover {
+  background: var(--card-2) !important;
+  color: var(--ink) !important;
+}
+
+thead th {
+  background: var(--card) !important;
+}
+
+tbody td a,
+tbody td b {
+  color: var(--ink) !important;
+}
+
+/* Theme-Aware Semantic Badges */
+.badge,
+.b-neutral {
+  background: var(--card-2) !important;
+  color: var(--ink-2) !important;
+  border: none !important;
+}
+.b-success {
+  background: var(--good-soft) !important;
+  color: var(--good) !important;
+}
+.b-info {
+  background: var(--info-soft) !important;
+  color: var(--info) !important;
+}
+.b-warn,
+.b-warning,
+.b-gold {
+  background: var(--warn-soft) !important;
+  color: var(--warn) !important;
+}
+.b-danger {
+  background: var(--bad-soft) !important;
+  color: var(--bad) !important;
+}
+
+.workspace-search {
+  background: var(--card-2) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-2) !important;
+  border-radius: var(--radius-pill) !important;
+}
+
+.world-clock-card,
+.world-clock,
+.world-clock.is-primary {
+  background: var(--card-2) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border: none !important;
+  border-radius: 16px !important;
+}
+
+.world-clock-eyebrow {
+  color: var(--accent-2-text) !important;
+}
+
+.world-clock * {
+  color: var(--ink) !important;
+}
+
+.workspace-header h1,
+.workspace-header h2,
+.workspace-banner h1,
+.workspace-banner h2,
+.workspace-hero h1,
+.workspace-hero h2,
+.world-clock-panel h2,
+.world-clock-card strong,
+.world-clock-card b,
+.world-clock-card span,
+.workspace-kpi strong,
+.workspace-kpi span,
+.command-list-items a,
+.command-list-items b,
+.app-dock-group-head b,
+.workspace-app-card b,
+.workspace-app-card div {
+  color: var(--ink) !important;
+}
+
+.workspace-kpis {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin-bottom: 14px !important;
+}
+
+.workspace-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+@media (max-width: 1024px) {
+  .workspace-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .workspace-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 640px) {
+  .workspace-kpis, .workspace-grid { grid-template-columns: 1fr !important; }
+}
+
+.workspace-tab.active {
+  background: var(--accent-2) !important;
+  color: var(--accent-2-ink) !important;
+  border-radius: 999px !important;
+}
+
+.tokari-spark-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Smooth View Transitions Theme Switch */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ==========================================================================
+   RESPONSIVE & ACCESSIBILITY
+   ========================================================================== */
+@media (max-width: 900px) {
+  .app-shell {
+    padding: 10px !important;
+  }
+  .sidebar {
+    position: fixed !important;
+    left: 10px;
+    top: 10px !important;
+    height: calc(100dvh - 20px) !important;
+    z-index: 60;
+    transform: translateX(-120%);
+  }
+  .app-shell.mobile-nav-open .sidebar {
+    transform: translateX(0);
+  }
+  .global-search {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

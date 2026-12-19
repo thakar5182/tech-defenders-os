@@ -216,37 +216,7 @@ function createOrganization(registration) {
   return { org, user };
 }
 
-router.post('/register/request-otp', loginLimiter, async (req, res) => {
-  expireOldChallenges();
-  const checked = validateRegistration(req.body);
-  if (checked.error) return res.status(400).json({ error: checked.error });
-  const registration = checked.registration;
-  if (store.findOne('users', user => user.email === registration.email)) return res.status(409).json({ error: 'An account with this email already exists' });
-  if (!otpRequestAllowed(req, registration.email, 'signup')) return res.status(429).json({ error: 'Too many OTP requests. Wait 10 minutes and try again.' });
-  const { challenge, otp } = createChallenge({ purpose: 'signup', email: registration.email, registration });
-  try {
-    await deliverOtp({ challenge, otp, name: registration.name, heading: 'Verify your new workspace' });
-    return res.status(202).json(challengeResponse(challenge, otp, 'Verification code sent to your email.'));
-  } catch (error) {
-    store.update('authChallenges', challenge.id, { consumedAt: new Date().toISOString(), outcome: 'delivery_failed' });
-    const status = error instanceof ProviderError ? error.status : 503;
-    return res.status(status).json({ error: error.message || 'Email OTP could not be sent', code: error.code || 'EMAIL_DELIVERY_FAILED' });
-  }
-});
-
-router.post('/register/verify-otp', loginLimiter, async (req, res) => {
-  const result = validateChallenge(req.body && req.body.challengeId, req.body && req.body.otp, 'signup');
-  if (result.error) return res.status(400).json({ error: result.error });
-  const registration = result.challenge.registration;
-  if (!registration || store.findOne('users', user => user.email === registration.email)) return res.status(409).json({ error: 'This email is already registered' });
-  const { org, user } = createOrganization(registration);
-  await store.flush();
-  return issueLogin(req, res, user, { user: publicUser(user), org }, 'signup');
-});
-
-router.post('/register', (_req, res) => res.status(409).json({
-  error: 'Email verification is required. Use the OTP registration flow.', code: 'EMAIL_OTP_REQUIRED'
-}));
+// Public registration is disabled. Accounts are provisioned by Super Admin.
 
 router.post('/login', loginLimiter, (req, res) => {
   const { email, password } = req.body || {};
@@ -265,141 +235,19 @@ router.post('/login', loginLimiter, (req, res) => {
   return issueLogin(req, res, user, { user: publicUser(user) }, 'password');
 });
 
-router.get('/google/config', (_req, res) => {
-  const clientId = googleIdentity.configuredClientId();
-  res.json({ enabled: Boolean(clientId), clientId: clientId || null });
+// Google OAuth, OTP login, and public password reset are disabled. Accounts are provisioned by Super Admin.
+router.get('/google/config', (req, res) => res.json({ enabled: false }));
+router.post('/google', (req, res) => res.status(403).json({ error: 'Google sign-in is disabled. Use your assigned email and password.' }));
+router.post('/forgot', (req, res) => {
+  res.json({ message: 'Password resets are managed by your administrator. Contact your Super Admin to restore access.' });
 });
-
-router.post('/google', loginLimiter, async (req, res) => {
-  try {
-    const identity = await googleIdentity.verifyCredential(req.body && req.body.credential);
-    const linkedUser = store.findOne('users', user => user.googleSub === identity.sub);
-    const emailUser = store.findOne('users', user => normEmail(user.email) === identity.email);
-    if (linkedUser && emailUser && linkedUser.id !== emailUser.id) {
-      return res.status(409).json({ error: 'This Google account conflicts with an existing login. Contact your administrator.' });
-    }
-
-    let user = linkedUser || emailUser;
-    let org = null;
-    if (user) {
-      if (!user.active) return res.status(403).json({ error: 'Account deactivated. Contact your administrator.' });
-      if (user.googleSub && user.googleSub !== identity.sub) {
-        return res.status(409).json({ error: 'This email is already linked to a different Google account.' });
-      }
-      user = store.update('users', user.id, {
-        googleSub: identity.sub,
-        authProvider: user.passwordHash ? 'password+google' : 'google',
-        picture: identity.picture || user.picture || '',
-        lastLoginAt: new Date().toISOString()
-      });
-      org = store.byId('organizations', user.orgId);
-      audit(user.orgId, user.id, 'login_google', 'user', user.id);
-    } else {
-      if (process.env.GOOGLE_AUTO_SIGNUP !== 'true') {
-        return res.status(403).json({ error: 'No account exists for this Google email. Create an account with email OTP first.' });
-      }
-      const company = `${identity.name || 'My'} Workspace`.slice(0, 180);
-      const created = createOrganization({
-        name: identity.name,
-        email: identity.email,
-        company,
-        phone: '',
-        stateCode: String(process.env.DEFAULT_STATE_CODE || '24').slice(0, 2),
-        passwordHash: bcrypt.hashSync(crypto.randomBytes(48).toString('base64url'), 10)
-      });
-      org = created.org;
-      user = store.update('users', created.user.id, {
-        googleSub: identity.sub,
-        authProvider: 'google',
-        picture: identity.picture,
-        lastLoginAt: new Date().toISOString()
-      });
-      audit(user.orgId, user.id, 'register_google', 'organization', org.id);
-    }
-
-    await store.flush();
-    return issueLogin(req, res, user, { user: publicUser(user), org }, 'google');
-  } catch (error) {
-    const status = error.code === 'GOOGLE_AUTH_NOT_CONFIGURED' ? 503 : 401;
-    return res.status(status).json({ error: status === 503 ? error.message : 'Google sign-in could not be verified', code: error.code || 'GOOGLE_AUTH_FAILED' });
-  }
-});
-
-router.post('/login/request-otp', loginLimiter, async (req, res) => {
-  expireOldChallenges();
-  const email = normEmail(req.body && req.body.email);
-  if (!validEmail(email)) return res.status(400).json({ error: 'A valid work email is required' });
-  if (!otpRequestAllowed(req, email, 'login')) return res.status(429).json({ error: 'Too many OTP requests. Wait 10 minutes and try again.' });
-  const user = store.findOne('users', item => item.email === email && item.active);
-  const { challenge, otp } = createChallenge({ purpose: 'login', email, userId: user && user.id });
-  try {
-    if (user) await deliverOtp({ challenge, otp, name: user.name, heading: 'Sign in to Tech Defenders OS' });
-    return res.status(202).json(challengeResponse(challenge, otp, 'If this active account exists, a verification code has been sent.'));
-  } catch (error) {
-    store.update('authChallenges', challenge.id, { consumedAt: new Date().toISOString(), outcome: 'delivery_failed' });
-    const status = error instanceof ProviderError ? error.status : 503;
-    return res.status(status).json({ error: error.message || 'Email OTP could not be sent', code: error.code || 'EMAIL_DELIVERY_FAILED' });
-  }
-});
-
-router.post('/login/verify-otp', loginLimiter, (req, res) => {
-  const result = validateChallenge(req.body && req.body.challengeId, req.body && req.body.otp, 'login');
-  if (result.error) return res.status(400).json({ error: result.error });
-  const user = result.challenge.userId && store.byId('users', result.challenge.userId);
-  if (!user || !user.active) return res.status(401).json({ error: 'Verification code is invalid' });
-  store.update('users', user.id, { lastLoginAt: new Date().toISOString() });
-  audit(user.orgId, user.id, 'login_otp', 'user', user.id);
-  return issueLogin(req, res, user, { user: publicUser(user) }, 'email_otp');
-});
-
-router.post('/forgot', loginLimiter, async (req, res) => {
-  const { email } = req.body || {};
-  const user = store.findOne('users', u => u.email === String(email || '').trim().toLowerCase());
-  // Always respond the same way so accounts cannot be enumerated.
-  if (!user) return res.json({ message: 'If that email exists, a reset link has been generated.' });
-  const token = crypto.randomBytes(24).toString('hex');
-  const resetTokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  store.update('users', user.id, { resetToken: null, resetTokenHash, resetTokenAt: Date.now() });
-  audit(user.orgId, null, 'password_reset_requested', 'user', user.id);
-  // PUBLIC_APP_URL may point at /app.html. Password resets must always open
-  // the unauthenticated login page at the deployment origin, never the app.
-  let appOrigin = `${req.protocol}://${req.get('host')}`;
-  try { appOrigin = new URL(String(process.env.PUBLIC_APP_URL || appOrigin)).origin; } catch (_) {}
-  const resetUrl = `${appOrigin}/login?reset_token=${encodeURIComponent(token)}`;
-  const message = `Hello ${htmlEsc(user.name || 'there')},\n\nA password reset was requested for your Tech Defenders OS account. Use the secure link below within 30 minutes:\n\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`;
-  const html = `<!doctype html><html><body style="margin:0;background:#f4f2ed;font-family:Arial,sans-serif;color:#24211c"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border:1px solid #e7e1d7;border-radius:12px"><tr><td style="background:#17150f;padding:24px 28px"><b style="color:#d7ad2b;letter-spacing:2px;font-size:11px">TECH DEFENDERS</b><div style="color:#fff;font-size:20px;font-weight:700;margin-top:6px">Password reset</div></td></tr><tr><td style="padding:30px 28px;font-size:15px;line-height:1.6"><p>Hello ${htmlEsc(user.name || 'there')},</p><p>A password reset was requested for your Tech Defenders OS account.</p><p><a href="${htmlEsc(resetUrl)}" style="display:inline-block;background:#c89b19;color:#17150f;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:6px">Reset password</a></p><p style="font-size:13px;color:#666">This link expires in 30 minutes. If you did not request it, you can safely ignore this email.</p></td></tr></table></td></tr></table></body></html>`;
-  try {
-    await sendSystemEmail({ to: user.email, name: user.name || 'Tech Defenders user', subject: 'Reset your Tech Defenders OS password', text: message, html });
-    audit(user.orgId, null, 'password_reset_email_sent', 'user', user.id);
-  } catch (error) {
-    // Do not reveal whether the email exists. Keep the audit trail for support.
-    audit(user.orgId, null, 'password_reset_email_failed', 'user', user.id, { reason: String(error.message || 'provider failure').slice(0, 160) });
-  }
-  const response = { message: 'If that email exists, password reset instructions have been generated.' };
-  if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_RESET_TOKEN === 'true') {
-    response.resetToken = token;
-    response.message = 'Development reset token generated.';
-  }
-  res.json(response);
-});
-
 router.post('/reset', (req, res) => {
-  const { token, password } = req.body || {};
-  if (!token || !password) return res.status(400).json({ error: 'Token and new password required' });
-  if (String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
-  const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
-  const user = store.findOne('users', u => u.resetTokenHash === tokenHash || u.resetToken === token);
-  if (!user || !user.resetTokenAt || Date.now() - user.resetTokenAt > 30 * 60 * 1000) {
-    return res.status(400).json({ error: 'Reset token is invalid or expired' });
-  }
-  store.update('users', user.id, {
-    passwordHash: bcrypt.hashSync(String(password), 10),
-    resetToken: null, resetTokenHash: null, resetTokenAt: null,
-    tokenVersion: (user.tokenVersion || 0) + 1
-  });
-  audit(user.orgId, user.id, 'password_reset_completed', 'user', user.id);
-  res.json({ message: 'Password updated. You can now sign in.' });
+  res.status(403).json({ error: 'Self-service password reset is disabled. Contact your administrator.' });
 });
+router.post('/register/request-otp', (req, res) => res.status(403).json({ error: 'Public signup is disabled. Accounts are created by your Super Admin.' }));
+router.post('/register/verify-otp', (req, res) => res.status(403).json({ error: 'Public signup is disabled. Accounts are created by your Super Admin.' }));
+router.post('/login/request-otp', (req, res) => res.status(403).json({ error: 'Email OTP sign-in is disabled. Use your email and password.' }));
+router.post('/login/verify-otp', (req, res) => res.status(403).json({ error: 'Email OTP sign-in is disabled. Use your email and password.' }));
 
 router.get('/me', requireAuth, (req, res) => {
   const { permsForRole, effectiveAppAccess, effectiveDashboardWidgets } = require('../util');

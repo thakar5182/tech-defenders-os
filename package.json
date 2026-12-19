@@ -12,12 +12,14 @@
     "db:migrate": "node scripts/migrate.js",
     "configure:ollama": "node scripts/configure-ollama.js",
     "smoke": "node smoke-test.js",
+    "test:attachments": "node attachments-test.js",
+    "test:whatsapp": "node whatsapp-workspace-test.js",
     "test:v3": "node v3-test.js",
     "test:integrations": "node integration-test.js",
     "test:operations": "node operations-test.js",
     "test:persistence": "node persistence-test.js",
     "test:google": "node google-auth-test.js",
-    "test": "npm run smoke && npm run test:v3 && npm run test:integrations && npm run test:operations && npm run test:p0 && npm run test:p1 && npm run test:banking && npm run test:quality && npm run test:enterprise && npm run test:hub && npm run test:ai-command && npm run test:workforce && npm run test:service-lifecycle && npm run test:release4 && npm run test:role-access && npm run test:phase0-security && npm run test:foundation && npm run test:phase2 && npm run test:persistence && npm run test:google",
+    "test": "npm run smoke && npm run test:v3 && npm run test:integrations && npm run test:operations && npm run test:p0 && npm run test:p1 && npm run test:banking && npm run test:quality && npm run test:enterprise && npm run test:hub && npm run test:ai-command && npm run test:workforce && npm run test:service-lifecycle && npm run test:release4 && npm run test:role-access && npm run test:phase0-security && npm run test:foundation && npm run test:phase2 && npm run test:persistence && npm run test:google && npm run test:attachments && npm run test:whatsapp",
     "test:p0": "node p0-test.js",
     "test:p1": "node p1-portal-test.js",
     "test:banking": "node banking-test.js",
@@ -51,5 +53,11 @@
   },
   "engines": {
     "node": ">=22.3.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
   }
 }

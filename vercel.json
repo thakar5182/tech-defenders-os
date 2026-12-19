@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "installCommand": "npm ci --omit=dev",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{public,src,db}/**",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index.js" }
+  ],
+  "crons": [
+    { "path": "/api/cron/maintenance", "schedule": "0 0 * * *" }
+  ]
+}

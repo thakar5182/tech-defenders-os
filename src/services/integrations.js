@@ -310,26 +310,28 @@ async function sendSms(input) {
 }
 
 async function sendWhatsApp(input) {
-  requireConfigured(input.orgId, 'whatsapp');
-  const mobile = normalizeMobile(input.to);
+  // Centralized: all WhatsApp sending goes through whatsapp-service (org encrypted config with env
+  // fallback, consent/opt-out enforcement, 24h window rules, template payloads, logging).
+  const wa = require('./whatsapp-service');
+  const config = store.findOne('integrationConfigs', item => item.orgId === input.orgId && item.provider === 'whatsapp');
+  if (config && config.enabled === false) throw new ProviderError('WhatsApp · Meta Cloud API is disabled', 'PROVIDER_DISABLED', 409);
   const templateName = clean(input.templateName || process.env.META_DEFAULT_TEMPLATE, 512);
-  const language = clean(input.language || process.env.META_DEFAULT_LANGUAGE || 'en_US', 20);
   if (!templateName) throw new ProviderError('An approved WhatsApp template name is required', 'VALIDATION_ERROR', 400);
-  const parameters = (Array.isArray(input.parameters) ? input.parameters : []).slice(0, 20)
-    .map(value => ({ type: 'text', text: clean(value, 1000) }));
-  const template = { name: templateName, language: { code: language } };
-  if (parameters.length) template.components = [{ type: 'body', parameters }];
-  const version = clean(process.env.META_GRAPH_VERSION || 'v23.0', 20);
-  const path = `/${version}/${encodeURIComponent(process.env.META_PHONE_NUMBER_ID)}/messages`;
-  const result = await requestJson(providerBase('meta', 'https://graph.facebook.com') + path, {
-    method: 'POST',
-    headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${process.env.META_WHATSAPP_TOKEN}` },
-    body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: mobile, type: 'template', template })
-  });
-  const providerId = clean(result.body.messages && result.body.messages[0] && result.body.messages[0].id, 300);
-  if (!providerId) throw new ProviderError(providerMessage(result.body, 'Meta accepted no WhatsApp message identifier'), 'INVALID_PROVIDER_RESPONSE', 502);
-  markProvider(input.orgId, 'whatsapp', true);
-  return { provider: 'meta', providerId, status: 'accepted', recipient: maskRecipient(mobile) };
+  try {
+    const result = await wa.sendCloudApiMessage({
+      orgId: input.orgId, to: input.to, type: 'template', text: '',
+      templateName,
+      language: clean(input.language || process.env.META_DEFAULT_LANGUAGE || 'en_US', 20),
+      parameters: Array.isArray(input.parameters) ? input.parameters.slice(0, 20) : [],
+      customerId: input.customerId || null
+    });
+    markProvider(input.orgId, 'whatsapp', true);
+    return { provider: result.provider, providerId: result.providerMessageId, status: result.status, recipient: maskRecipient(result.phone) };
+  } catch (error) {
+    markProvider(input.orgId, 'whatsapp', false, error.message);
+    if (error instanceof ProviderError) throw error;
+    throw new ProviderError(error.message || 'WhatsApp provider rejected the request', error.code || 'INVALID_PROVIDER_RESPONSE', error.status || 502);
+  }
 }
 
 const gstTokens = new Map();

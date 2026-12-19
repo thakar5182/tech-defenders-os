@@ -108,12 +108,11 @@ async function run() {
     check('admin login works', response.status === 200 && !!cookie);
 
     response = await request(appPort, 'POST', '/api/auth/login/request-otp', { email: 'admin@techdefenders.in' });
-    const otpEmailCall = calls.find(call => call.url === '/v3/smtp/email' && /verification code/i.test(call.body.subject || ''));
-    const loginOtp = String(otpEmailCall?.body?.subject || '').match(/\b(\d{6})\b/)?.[1];
-    check('email OTP uses the real Brevo adapter without exposing the code in the API response',
-      response.status === 202 && !!loginOtp && !response.raw.includes(loginOtp));
-    const otpLogin = await request(appPort, 'POST', '/api/auth/login/verify-otp', { challengeId: response.json.challengeId, otp: loginOtp });
-    check('emailed login OTP creates an HTTP-only session', otpLogin.status === 200 && !!otpLogin.cookie);
+    const otpLogin = await request(appPort, 'POST', '/api/auth/login/verify-otp', { challengeId: 'none', otp: '000000' });
+    check('email OTP sign-in is disabled by policy and sends no provider email',
+      response.status === 403 && otpLogin.status === 403 && calls.filter(call => call.url === '/v3/smtp/email').length === 0);
+    check('disabled OTP endpoint does not disclose a challenge or code',
+      !response.json.challengeId && !response.json.testOtp && !response.raw.includes('verification code'));
 
     for (const provider of ['email', 'sms', 'whatsapp', 'gst']) {
       response = await request(appPort, 'PATCH', `/api/integrations/${provider}`, { enabled: true }, cookie);
@@ -130,7 +129,7 @@ async function run() {
     const duplicateEmail = await request(appPort, 'POST', '/api/integrations/email/send', {
       to: 'customer@example.com', subject: 'Invoice', text: 'Duplicate', idempotencyKey: 'email-once'
     }, cookie);
-    check('email idempotency prevents duplicate provider call', duplicateEmail.status === 200 && duplicateEmail.json.duplicate === true && duplicateEmail.json.delivery.id === emailId && calls.filter(call => call.url === '/v3/smtp/email').length === 2);
+    check('email idempotency prevents duplicate provider call', duplicateEmail.status === 200 && duplicateEmail.json.duplicate === true && duplicateEmail.json.delivery.id === emailId && calls.filter(call => call.url === '/v3/smtp/email').length === 1);
 
     response = await request(appPort, 'POST', '/api/integrations/sms/send', {
       to: '9876543210', templateId: 'DLT-FLOW-001', variables: { VAR1: 'Invoice' }

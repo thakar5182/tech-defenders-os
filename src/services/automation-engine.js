@@ -83,7 +83,7 @@ async function executeAction(execution, action, record, rule) {
   }
   if (action.type === 'create_task' || action.type === 'create_reminder') {
     const due = new Date(); due.setUTCDate(due.getUTCDate() + (Number(action.dueInDays) || 1));
-    const task = store.insert('tasks', { orgId: rule.orgId, title: communications.renderTemplate(action.title || `Follow up: ${rule.name}`, variables), description: communications.renderTemplate(action.message || '', variables), dueDate: due.toISOString().slice(0, 10), priority: action.priority || 'medium', status: 'open', assignee: action.userId || rule.createdBy, relatedType: rule.trigger, relatedId: record.id, automationExecutionId: execution.id });
+    const task = store.insert('tasks', { orgId: rule.orgId, title: communications.renderTemplate(action.title || `Follow up: ${rule.name}`, variables), type: action.taskType || 'followup', description: communications.renderTemplate(action.message || '', variables), dueDate: due.toISOString().slice(0, 10), priority: action.priority || 'medium', status: 'open', assignee: action.userId || rule.createdBy, relatedType: rule.trigger, relatedId: record.id, automationExecutionId: execution.id });
     return { status: 'completed', taskId: task.id };
   }
   if (action.type === 'update_status') {
@@ -103,9 +103,21 @@ async function executeAction(execution, action, record, rule) {
   }
   if (action.type === 'send_whatsapp') {
     if (!customer?.phone) throw new Error('Customer mobile number is missing');
-    const result = await providers.sendWhatsApp({ orgId: rule.orgId, to: customer.phone, templateName: action.templateName, language: action.language || 'en_US', parameters: (action.parameters || []).map(value => communications.renderTemplate(value, variables)) });
+    const wa = require('./whatsapp-service');
+    const result = await providers.sendWhatsApp({ orgId: rule.orgId, to: customer.phone, customerId: customer.id, templateName: action.templateName, language: action.language || 'en_US', parameters: (action.parameters || []).map(value => communications.renderTemplate(value, variables)) });
     const delivery = store.insert('messageDeliveries', { orgId: rule.orgId, channel: 'whatsapp', idempotencyKey: `${execution.id}:${action.type}`, recipient: result.recipient, reference: rule.name, status: result.status, provider: result.provider, providerId: result.providerId, requestedBy: rule.createdBy, attemptCount: 1, acceptedAt: new Date().toISOString() });
-    store.insert('communicationLogs', { orgId: rule.orgId, customerId: customer.id, channel: 'whatsapp', messageType: rule.trigger, relatedInvoiceId: record.number && record.totals ? record.id : null, status: result.status, initiatedBy: rule.createdBy, automationExecutionId: execution.id, deliveryId: delivery.id });
+    const log = store.insert('communicationLogs', { orgId: rule.orgId, customerId: customer.id, channel: 'whatsapp', messageType: rule.trigger, relatedInvoiceId: record.number && record.totals ? record.id : null, status: result.status, initiatedBy: rule.createdBy, automationExecutionId: execution.id, deliveryId: delivery.id, mode: 'official_api' });
+    const phone = wa.normalizePhone(customer.phone) || wa.normalizePhone(customer.whatsapp);
+    if (phone) {
+      store.insert('whatsappMessages', {
+        orgId: rule.orgId, customerId: customer.id, phone, direction: 'outbound', mode: 'cloud_api', type: 'template',
+        templateName: action.templateName || null, body: `[WhatsApp template: ${action.templateName || 'default'}]`,
+        status: result.status, providerMessageId: result.providerId, readByUser: true,
+        idempotencyKey: `${execution.id}:${action.type}`, automationExecutionId: execution.id,
+        relatedEntity: 'automation', relatedId: rule.id, createdBy: rule.createdBy
+      });
+    }
+    store.insert('activities', { orgId: rule.orgId, entityType: 'customer', entityId: customer.id, type: 'whatsapp', channel: 'whatsapp', text: `WhatsApp automation (${rule.name}) sent template ${action.templateName || 'default'} · ${result.status}`, userId: rule.createdBy, automationExecutionId: execution.id, deliveryId: delivery.id, communicationLogId: log.id });
     return { status: 'completed', providerId: result.providerId };
   }
   if (action.type === 'generate_report') {

@@ -19,9 +19,12 @@ Core.route('sales/collections', async () => {
 });
 Pages.saveCollectionFollowUp=async id=>{try{await Core.patch('/collections/customers/'+id+'/follow-up',{collectionOwnerId:document.getElementById('collection-owner').value,nextCollectionDate:document.getElementById('collection-date').value});toast('Follow-up saved','Collection responsibility and date updated','success');Pages.collectionCustomer(id);}catch(error){toast('Not saved',error.message,'error');}};
 Pages.sendCollectionReminder = async (invoiceId,channel='whatsapp') => {
+  if (channel === 'whatsapp' && Core.WhatsAppShare) {
+    return Core.WhatsAppShare.open({ entity: 'invoice', id: invoiceId });
+  }
   const data = Pages._collectionData; const invoice = (data?.invoices || []).find(row => row.id === invoiceId); if (!invoice) return;
   const result = await Core.post('/collections/reminders', { invoiceId, channel });
   window.open(result.url, '_blank', 'noopener,noreferrer');
-  toast(channel==='email'?'Email opened':'WhatsApp opened', 'Review the message and press Send. The reminder was logged.', 'success');
+  toast('Email opened', 'Review the message and press Send. The reminder was logged.', 'success');
   Pages.collectionCustomer(data.customer.id);
 };

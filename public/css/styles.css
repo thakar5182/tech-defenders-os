@@ -1,37 +1,55 @@
 /* ============================================================
-   TECH DEFENDERS BUSINESS OS - Design System
-   Theme: Black / Gold / White  (original interface)
+   TECH DEFENDERS ONE - Design System
+   Theme: White / Ice Blue / Silver (Apple-inspired)
    ============================================================ */
 
 /* ---------------- tokens ---------------- */
 :root {
-  --black: #0a0a0a;
-  --black-2: #111111;
-  --black-3: #1a1a1a;
-  --panel-dark: #141414;
-  --gold: #d4af37;
-  --gold-strong: #b8912c;
-  --gold-soft: #f3e6bd;
-  --gold-dim: rgba(212, 175, 55, .14);
   --white: #ffffff;
-  --canvas: #f6f5f1;
+  --ice-blue: #eaf4ff;
+  --soft-blue: #d8eafe;
+  --primary-blue: #367fd2;
+  --deep-blue: #173b68;
+
+  --silver: #dce3eb;
+  --soft-silver: #eef2f6;
+  --metallic-silver: #bcc8d6;
+  --border-silver: #e3eaf1;
+
+  --canvas: #f5f8fc;
   --surface: #ffffff;
-  --text: #16181d;
-  --muted: #6b7280;
-  --line: #e6e4dd;
-  --line-dark: #262626;
+  --surface-glass: rgba(255,255,255,0.85);
+  --secondary-bg: #edf3f9;
 
-  --success: #15803d;   --success-bg: #e8f5ec;
-  --danger: #b91c1c;    --danger-bg: #fbeaea;
-  --warning: #b45309;   --warning-bg: #fdf3e3;
-  --info: #1d4ed8;      --info-bg: #e9effd;
+  --text: #172b45;
+  --muted: #60748b;
+  --muted-2: #8a9aad;
 
-  --radius: 10px;
-  --radius-sm: 7px;
-  --shadow-1: 0 1px 2px rgba(15, 15, 15, .06), 0 1px 6px rgba(15, 15, 15, .05);
-  --shadow-2: 0 8px 30px rgba(10, 10, 10, .16);
-  --t-fast: 140ms cubic-bezier(.2,.6,.3,1);
-  --font: "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --success: #239b72;   --success-bg: #e8f5ec;
+  --warning: #d99a35;   --warning-bg: #fdf3e3;
+  --danger: #d95361;    --danger-bg: #fbeaea;
+  --info: #367fd2;      --info-bg: #eaf4ff;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-1: 0 1px 2px rgba(23,43,69,.06), 0 1px 6px rgba(23,43,69,.05);
+  --shadow-2: 0 8px 30px rgba(23,43,69,.12);
+  --t-fast: 140ms cubic-bezier(.22,1,.36,1);
+  --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Backward-compat aliases for legacy rules */
+  --gold: var(--primary-blue);
+  --gold-strong: var(--deep-blue);
+  --gold-soft: var(--ice-blue);
+  --gold-dim: rgba(57,133,214,.14);
+  --black: var(--text);
+  --black-2: var(--deep-blue);
+  --black-3: var(--primary-blue);
+  --panel-dark: var(--surface);
+  --white: #ffffff;
+  --line: var(--border-silver);
+  --line-dark: var(--border-silver);
+  --muted: var(--muted);
 }
 
 /* ---------------- base ---------------- */
@@ -54,10 +72,10 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
 .fine { font-size: 12px; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #cfcabb; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
-.dark-scroll::-webkit-scrollbar-thumb { background: #333; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb { background: var(--metallic-silver, #bcc8d6); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+.dark-scroll::-webkit-scrollbar-thumb { background: #bcc8d6; border: 2px solid transparent; background-clip: content-box; }
 
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; border-radius: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
@@ -950,3 +968,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.2px; }
 .world-clock{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:9px;min-height:166px}.world-clock-copy{width:100%;gap:4px}.world-clock-copy b{max-width:none;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.15}.world-clock-time{font-size:17px}.world-clock-copy small{font-size:10px}.clock-face{align-self:center}@media(max-width:1180px){.world-clock{min-width:175px;min-height:166px}}@media(max-width:640px){.world-clock{min-width:170px;min-height:158px}.world-clock-time{font-size:16px}}
 /* World clock crystal-glass effect */
 .clock-face{overflow:hidden;border-color:#d6ad2e;box-shadow:inset 0 0 0 3px rgba(255,255,255,.045),inset 0 -10px 16px rgba(0,0,0,.34),0 5px 11px rgba(0,0,0,.28)}.clock-face::before{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(255,239,178,.34);box-shadow:inset 0 1px 2px rgba(255,255,255,.22);pointer-events:none;z-index:4}.clock-face::after{content:"";position:absolute;inset:-14%;border-radius:50%;background:linear-gradient(136deg,rgba(255,255,255,.42) 0 10%,rgba(255,255,255,.1) 18%,rgba(255,255,255,0) 36% 62%,rgba(255,217,104,.10) 76%,rgba(0,0,0,.12) 100%);transform:rotate(-17deg);pointer-events:none;z-index:5}.clock-numerals,.clock-tick,.clock-hand,.clock-pin{z-index:2}.clock-face:hover::after{animation:watchGlassSweep .72s ease-out both}@keyframes watchGlassSweep{from{transform:translateX(-16%) rotate(-17deg);opacity:.38}to{transform:translateX(15%) rotate(-17deg);opacity:.9}}@media(prefers-reduced-motion:reduce){.clock-face:hover::after{animation:none}}
+
+/* AURORA SHELL */
+.sidebar{background:#fff;border-right:1px solid #e4eaf2;}
+.topbar{background:rgba(255,255,255,.85);backdrop-filter:blur(12px);border-bottom:1px solid #e4eaf2;}
+.main-col{background:#f5f8fc;}
+.sidebar .nav-item.active{background:#eaf3ff;color:#2878e5;}
+

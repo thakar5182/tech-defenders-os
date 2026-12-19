@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campaigns - Tech Defenders One</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="app-body">
+  <header class="app-header">
+    <div class="app-header-left">
+      <button class="sidebar-toggle" aria-label="Open navigation">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <h1 class="brand-name">TECH DEFENDERS ONE</h1>
+    </div>
+    <div class="app-header-right">
+      <span class="user-welcome">Welcome</span>
+    </div>
+  </header>
+  <nav class="app-sidebar">
+    <ul class="nav-menu">
+      <li><a href="/">Dashboard</a></li>
+      <li><a href="/crm">CRM</a></li>
+      <li><a href="/sales">Sales</a></li>
+      <li><a href="/campaigns" class="active">Campaigns</a></li>
+    </ul>
+  </nav>
+  <main class="app-main">
+    <section class="dashboard">
+      <div class="page-header">
+        <h2>Campaigns</h2>
+        <a href="/campaigns/create" class="btn btn-primary">Create Campaign</a>
+      </div>
+      <div class="data-table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Campaign</th><th>Type</th><th>Audience</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="campaigns-table">
+              <tr class="empty-state"><td colspan="5" class="empty-state-cell"><p>No campaigns found</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="app-footer"><div class="footer-left"><span>Tech Defenders One</span></div><div class="footer-right"><span>v4.6.0</span></div></footer>
+  <script src="/script.js"></script>
+</body>
+</html>

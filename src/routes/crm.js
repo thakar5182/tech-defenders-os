@@ -49,13 +49,17 @@ router.post('/leads', requirePerm('crm', 'create'), (req, res) => {
 router.patch('/leads/:id', requirePerm('crm', 'edit'), (req, res) => {
   const lead = store.findOne('leads', l => l.id === req.params.id && l.orgId === req.org.id);
   if (!lead) return res.status(404).json({ error: 'Lead not found' });
-  const allowed = ['name', 'company', 'email', 'phone', 'address', 'source', 'materialCode', 'description', 'gstDetails', 'referenceDetails', 'referenceDate', 'value', 'priority', 'status', 'nextFollowUp'];
+  const allowed = ['name', 'company', 'email', 'phone', 'address', 'source', 'materialCode', 'description', 'gstDetails', 'referenceDetails', 'referenceDate', 'value', 'priority', 'status', 'nextFollowUp', 'owner'];
   const patch = {};
   for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
   if (patch.status && !LEAD_STATUSES.includes(patch.status)) return res.status(400).json({ error: 'Invalid lead status' });
+  if (patch.owner && !store.findOne('users', u => u.id === patch.owner && u.orgId === req.org.id && u.active && !u.deletedAt)) return res.status(400).json({ error: 'Invalid lead owner' });
   const updated = store.update('leads', lead.id, patch);
   if (patch.status && patch.status !== lead.status) {
     store.insert('activities', { orgId: req.org.id, entityType: 'lead', entityId: lead.id, type: 'status', text: `Status changed to "${patch.status}"`, userId: req.user.id });
+  }
+  if (patch.owner && patch.owner !== lead.owner) {
+    notify(req.org.id, { title: 'Lead assigned to you', body: `"${lead.name}" was assigned to you`, type: 'info', category: 'leadAssigned', userId: patch.owner, link: '#/crm/leads', dedupeKey: `lead-assigned:${lead.id}:${patch.owner}:${new Date().toISOString().slice(0, 13)}`, dedupeWindowMs: 3600000 });
   }
   audit(req.org.id, req.user.id, 'update', 'lead', lead.id, patch);
   res.json({ lead: updated });
@@ -164,13 +168,17 @@ router.post('/customers/:id/documents', requirePerm('crm', 'edit'), asyncRoute(a
   const b = req.body || {};
   const title = String(b.title || '').trim().slice(0, 120);
   const contentData = String(b.contentData || '');
-  const match = /^data:(application\/pdf|image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(contentData);
   if (!title) return res.status(400).json({ error: 'Document title is required' });
-  if (!match) return res.status(400).json({ error: 'Only PDF, PNG, JPG or WEBP files are allowed' });
-  if (Buffer.byteLength(contentData, 'utf8') > 2 * 1024 * 1024) return res.status(400).json({ error: 'File must be smaller than 1.5 MB' });
-  const payload = Buffer.from(match[2], 'base64');
-  const stored = await fileStorage.put({ orgId: req.org.id, filename: title, mimeType: match[1], buffer: payload });
-  const document = store.insert('customerDocuments', { orgId: req.org.id, customerId: customer.id, title, mimeType: match[1], storageKey: stored.storageKey, sizeBytes: stored.sizeBytes, sha256: stored.sha256, uploadedBy: req.user.id });
+  let checked;
+  try {
+    checked = require('../services/attachment-service').validateDataUrl(contentData, title, { extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt'] });
+  } catch (error) {
+    return res.status(error.status || 400).json({ error: error.message === 'Invalid file format' ? 'Only PDF, PNG, JPG, WEBP, DOC/DOCX, XLS/XLSX, CSV or TXT files are allowed' : error.message });
+  }
+  if (checked.buffer.length > 1536 * 1024) return res.status(400).json({ error: 'File must be smaller than 1.5 MB' });
+  const payload = checked.buffer;
+  const stored = await fileStorage.put({ orgId: req.org.id, filename: checked.safeName, mimeType: checked.mimeType, buffer: payload });
+  const document = store.insert('customerDocuments', { orgId: req.org.id, customerId: customer.id, title: checked.safeName, mimeType: checked.mimeType, ext: checked.ext, storageKey: stored.storageKey, sizeBytes: stored.sizeBytes, sha256: stored.sha256, uploadedBy: req.user.id });
   audit(req.org.id, req.user.id, 'upload', 'customer_document', document.id, { customerId: customer.id, title });
   const { contentData: _contentData, ...safeDocument } = document;
   res.json({ document: safeDocument });
@@ -179,7 +187,7 @@ router.post('/customers/:id/documents', requirePerm('crm', 'edit'), asyncRoute(a
 router.get('/customers/:id/documents/:documentId/download', requirePerm('crm', 'view'), asyncRoute(async (req, res) => {
   const document = store.findOne('customerDocuments', doc => doc.id === req.params.documentId && doc.customerId === req.params.id && doc.orgId === req.org.id);
   if (!document) return res.status(404).json({ error: 'Document not found' });
-  const extension = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[document.mimeType] || 'file';
+  const extension = document.ext || { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[document.mimeType] || 'file';
   res.setHeader('Content-Type', document.mimeType);
   res.setHeader('Content-Disposition', `attachment; filename="${String(document.title).replace(/[^a-z0-9._ -]/gi, '_')}.${extension}"`);
   const stored = document.storageKey ? await fileStorage.get(document.storageKey, req.org.id) : null;
@@ -403,7 +411,9 @@ router.get('/tasks', requirePerm('crm', 'view'), (req, res) => {
   const tasks = store.find('tasks', t => t.orgId === req.org.id && (!personalWorkOnly || t.assignee === req.user.id))
     .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
     .map(t => ({ ...t, assigneeName: (store.byId('users', t.assignee) || {}).name || 'Unassigned' }));
-  res.json({ tasks });
+  const users = store.find('users', u => u.orgId === req.org.id && u.active && !u.deletedAt)
+    .map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role }));
+  res.json({ tasks, users });
 });
 
 router.post('/tasks', requirePerm('crm', 'create'), (req, res) => {
@@ -415,12 +425,19 @@ router.post('/tasks', requirePerm('crm', 'create'), (req, res) => {
   }
   const task = store.insert('tasks', {
     orgId: req.org.id,
-    title: b.title, type: b.type || 'followup',
+    title: String(b.title).trim().slice(0, 200), type: b.type || 'followup',
+    description: String(b.description || '').trim().slice(0, 2000),
     relatedType: b.relatedType || null, relatedId: b.relatedId || null,
     assignee,
+    startDate: b.startDate || null,
     dueDate: b.dueDate || null, priority: b.priority || 'medium',
-    status: 'open', notes: b.notes || ''
+    reminderBeforeDays: b.reminderBeforeDays !== undefined ? Math.max(0, Math.min(30, Number(b.reminderBeforeDays) || 0)) : null,
+    status: 'open', notes: b.notes || '', comments: [], completedAt: null,
+    createdBy: req.user.id
   });
+  if (assignee !== req.user.id) {
+    notify(req.org.id, { title: 'Task assigned to you', body: `"${task.title}"${task.dueDate ? ' · due ' + task.dueDate : ''}`, type: 'info', category: 'taskAssigned', userId: assignee, link: '#/crm/tasks', dedupeKey: `task-assigned:${task.id}` });
+  }
   audit(req.org.id, req.user.id, 'create', 'task', task.id, { title: task.title });
   res.json({ task });
 });
@@ -432,19 +449,41 @@ router.patch('/tasks/:id', (req, res) => {
   if (!can(req.user, 'crm', 'edit') && !(personalWorker && t.assignee === req.user.id)) {
     return res.status(403).json({ error: 'You can update only tasks assigned to you' });
   }
-  const allowed = ['title', 'status', 'dueDate', 'priority', 'assignee', 'notes'];
+  const allowed = ['title', 'status', 'dueDate', 'startDate', 'description', 'priority', 'assignee', 'notes', 'relatedType', 'relatedId', 'type'];
   const patch = {};
   for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
+  if ('reminderBeforeDays' in req.body) patch.reminderBeforeDays = Math.max(0, Math.min(30, Number(req.body.reminderBeforeDays) || 0));
+  if (patch.title !== undefined) patch.title = String(patch.title).trim().slice(0, 200);
   if (personalWorker) {
     delete patch.assignee;
-    for (const key of Object.keys(patch)) if (!['status', 'notes'].includes(key)) delete patch[key];
+    for (const key of Object.keys(patch)) if (!['status', 'notes', 'description'].includes(key)) delete patch[key];
   }
   if (patch.assignee && !store.findOne('users', user => user.id === patch.assignee && user.orgId === req.org.id && user.active && !user.deletedAt)) {
     return res.status(400).json({ error: 'Invalid assignee' });
   }
+  if (['done', 'completed'].includes(patch.status) && !['done', 'completed'].includes(t.status)) patch.completedAt = new Date().toISOString();
+  if (patch.status && !['done', 'completed'].includes(patch.status)) patch.completedAt = null;
   const updated = store.update('tasks', t.id, patch);
+  if (patch.assignee && patch.assignee !== t.assignee && patch.assignee !== req.user.id) {
+    notify(req.org.id, { title: 'Task assigned to you', body: `"${t.title}" was assigned to you`, type: 'info', category: 'taskAssigned', userId: patch.assignee, link: '#/crm/tasks', dedupeKey: `task-assigned:${t.id}:${patch.assignee}:${new Date().toISOString().slice(0, 13)}`, dedupeWindowMs: 3600000 });
+  }
   audit(req.org.id, req.user.id, 'update', 'task', t.id, patch);
   res.json({ task: updated });
+});
+
+router.post('/tasks/:id/comments', (req, res) => {
+  const t = store.findOne('tasks', x => x.id === req.params.id && x.orgId === req.org.id);
+  if (!t) return res.status(404).json({ error: 'Task not found' });
+  const personalWorker = ['employee', 'engineer'].includes(req.user.role);
+  if (!can(req.user, 'crm', 'edit') && !(personalWorker && t.assignee === req.user.id)) {
+    return res.status(403).json({ error: 'You can comment only on tasks assigned to you' });
+  }
+  const text = String(req.body?.text || '').trim().slice(0, 2000);
+  if (!text) return res.status(400).json({ error: 'Comment text is required' });
+  const comments = [...(t.comments || []), { by: req.user.id, byName: req.user.name || '', text, at: new Date().toISOString() }];
+  const updated = store.update('tasks', t.id, { comments });
+  store.insert('activities', { orgId: req.org.id, entityType: 'task', entityId: t.id, type: 'comment', text, userId: req.user.id });
+  res.status(201).json({ task: updated });
 });
 
 /* ================= ACTIVITY TIMELINE ================= */
@@ -466,45 +505,6 @@ router.get('/activities', requirePerm('crm', 'view'), (req, res) => {
   ).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
    .map(a => ({ ...a, userName: (store.byId('users', a.userId) || {}).name || 'System' }));
   res.json({ activities: list.slice(0, 50) });
-});
-
-
-/* ================= LEAD TO QUOTATION ================= */
-router.post('/leads/:id/generate-quotation', requirePerm('crm', 'edit'), (req, res) => {
-  const lead = store.findOne('leads', l => l.id === req.params.id && l.orgId === req.org.id);
-  if (!lead) return res.status(404).json({ error: 'Lead not found' });
-  
-  let customer;
-  if (lead.customerId) {
-    customer = store.byId('customers', lead.customerId);
-  } else {
-    customer = store.insert('customers', {
-      orgId: req.org.id, name: lead.company || lead.name, contactPerson: lead.company ? lead.name : '',
-      email: lead.email, phone: lead.phone, address: lead.address,
-      source: lead.source, creditLimit: 0, paymentTermsDays: 0, status: 'active'
-    });
-    store.update('leads', lead.id, { status: 'converted', customerId: customer.id });
-    audit(req.org.id, req.user.id, 'update', 'lead', lead.id, { event: 'auto_converted_to_customer', customerId: customer.id });
-  }
-  
-  const { nextNumber } = require('../util');
-  const quotation = store.insert('quotations', {
-    orgId: req.org.id, number: nextNumber(req.org.id, 'quotation'),
-    customerId: customer.id, date: new Date().toISOString().slice(0,10),
-    validUntil: new Date(Date.now() + 30*86400000).toISOString().slice(0,10),
-    status: 'draft', notes: lead.description || '',
-    lines: [
-      {
-        description: (lead.description || 'Service/Product as discussed').slice(0, 100),
-        hsnSac: '', unit: 'NOS', qty: 1, rate: 0, discount: 0,
-        gstRate: 18, gstAmount: 0, total: 0
-      }
-    ],
-    totals: { taxable: 0, gstAmount: 0, grandTotal: 0 }
-  });
-  
-  audit(req.org.id, req.user.id, 'create', 'quotation', quotation.id, { sourceLeadId: lead.id });
-  res.json({ quotation });
 });
 
 module.exports = router;

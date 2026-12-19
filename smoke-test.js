@@ -81,8 +81,9 @@ async function run() {
     response = await req('GET', '/login');
     check('sign-in page renders secure login options without exposed credentials',
       response.status === 200 && response.raw.includes('/assets/tech-defenders-logo.webp') &&
-      !response.raw.includes('superadmin@techdefenders.in') && response.raw.includes('Sign in with Email OTP') &&
-      response.raw.includes('Email OTP &amp; Create Workspace') && response.raw.includes('google-auth'));
+      !response.raw.includes('superadmin@techdefenders.in') && !response.raw.includes('superadmin@techdefenderss.com') &&
+      !/google-auth|Sign in with Email OTP|request-otp|Create Workspace/i.test(response.raw) &&
+      response.raw.includes('id="loginForm"') && response.raw.includes('id="loginEmail"') && response.raw.includes('id="loginPassword"'));
     response = await req('GET', '/app.html');
     check('application shell references bundled logo', response.status === 200 && response.raw.includes('/assets/tech-defenders-logo.webp'));
     response = await req('GET', '/assets/tech-defenders-logo.webp');
@@ -102,8 +103,9 @@ async function run() {
         'Consent & Segments', 'API & Integration Hub', 'B2B Commerce'].every(label => response.raw.includes(label)));
     response = await req('GET', '/js/pages-commerce.js');
     check('manual quotation and direct invoice editors are bundled',
-      response.status === 200 && response.raw.includes('Manual quotation mode') &&
-      response.raw.includes('Direct manual invoice') && !response.raw.includes('Pages._qProd'));
+      response.status === 200 && response.raw.includes('Commercial Quotation (Not a Tax Invoice)') &&
+      response.raw.includes('manual-lines-table') && response.raw.includes('Add Manual Row') &&
+      !response.raw.includes('Pages._qProd'));
 
     response = await req('POST', '/api/auth/login', { email: 'admin@techdefenders.in', password: 'TestStaffAccount@123' });
     const adminCookie = response.cookie;
@@ -119,6 +121,10 @@ async function run() {
     check('regular admin cannot open global account index', response.status === 403);
     response = await req('GET', '/api/admin/organizations', null, adminCookie);
     check('regular admin cannot open platform control', response.status === 403);
+    response = await req('GET', '/api/subscription/accounts', null, adminCookie);
+    check('regular admin cannot open subscription manager', response.status === 403);
+    response = await req('GET', '/api/subscription/accounts', null, superCookie);
+    check('Super Admin can open subscription manager', response.status === 200 && Array.isArray(response.json.accounts));
     response = await req('GET', '/api/auth/me', null, adminCookie);
     check('profile does not expose password hash', response.status === 200 && !response.json.user.passwordHash);
     response = await req('POST', '/api/auth/login', { email: 'admin@techdefenders.in', password: 'TestStaffAccount@123' });
@@ -155,6 +161,14 @@ async function run() {
     response = await req('POST', `/api/crm/leads/${response.json.lead.id}/convert`, {}, adminCookie);
     const customerId = response.json.customer?.id;
     check('lead converts to customer and deal', response.status === 200 && !!customerId);
+    response = await req('GET', '/api/finance/customer-accounts', null, adminCookie);
+    check('customer accounts endpoint loads', response.status === 200 && Array.isArray(response.json.customers));
+    response = await req('GET', `/api/finance/customer-accounts/${customerId}`, null, adminCookie);
+    check('customer account detail loads', response.status === 200 && response.json.customer?.id === customerId);
+    response = await req('POST', `/api/finance/customer-accounts/${customerId}/recurring`, {
+      description: 'Smoke recurring billing', frequency: 'monthly', amount: 1000, startDate: '2026-12-01'
+    }, adminCookie);
+    check('customer recurring profile persists', response.status === 200 && response.json.recurring?.customerId === customerId);
     response = await req('POST', `/api/customer-tools/customers/${customerId}/addresses`, {
       label: 'Smoke billing branch', type: 'billing', line1: 'Test business address', city: 'Ahmedabad', state: 'Gujarat', pincode: '380001', isDefault: true
     }, adminCookie);
@@ -316,16 +330,27 @@ async function run() {
     response = await req('DELETE', `/api/admin/users/${disposableUser.id}`, null, adminCookie);
     check('admin can delete a standard user', response.status === 200);
 
+    // Public signup and OTP login are disabled by policy; new workspaces are provisioned by the Super Admin.
+    const otherOwnerEmail = `owner${Date.now()}@other.example`;
     const signupOtp = await req('POST', '/api/auth/register/request-otp', {
-      name: 'Other Owner', email: `owner${Date.now()}@other.example`, password: 'Password1!', company: 'Other Org'
+      name: 'Other Owner', email: otherOwnerEmail, password: 'Password1!', company: 'Other Org'
     });
-    check('new workspace signup requires an emailed OTP challenge', signupOtp.status === 202 && /^\d{6}$/.test(signupOtp.json.testOtp || ''));
-    const wrongSignupOtp = await req('POST', '/api/auth/register/verify-otp', { challengeId: signupOtp.json.challengeId, otp: '000000' });
-    check('incorrect signup OTP is rejected without creating a workspace', wrongSignupOtp.status === 400);
-    const otherLogin = await req('POST', '/api/auth/register/verify-otp', { challengeId: signupOtp.json.challengeId, otp: signupOtp.json.testOtp });
-    check('correct signup OTP creates the organization and an HTTP-only session', otherLogin.status === 200 && !!otherLogin.cookie);
+    const signupVerify = await req('POST', '/api/auth/register/verify-otp', { challengeId: 'none', otp: '000000' });
+    const otpLogin = await req('POST', '/api/auth/login/request-otp', { email: 'admin@techdefenders.in' });
+    check('public signup and OTP login are disabled', signupOtp.status === 403 && signupVerify.status === 403 && otpLogin.status === 403);
+    const otherOrg = store.insert('organizations', {
+      name: 'Other Org', legalName: 'Other Org', gstin: '', pan: '', email: otherOwnerEmail, phone: '',
+      address: { line1: '', city: '', state: '', pincode: '' }, stateCode: '24', currency: 'INR',
+      financialYearStart: '2026-04-01', timezone: 'Asia/Kolkata', taxMode: 'exclusive'
+    });
+    const otherOwner = store.insert('users', {
+      orgId: otherOrg.id, name: 'Other Owner', email: otherOwnerEmail, role: 'admin',
+      passwordHash: require('bcryptjs').hashSync('Password1!', 10), phone: '', active: true,
+      tokenVersion: 0, mustChangePassword: false, moduleAccess: {}, dashboardWidgets: {}
+    });
+    const otherLogin = await req('POST', '/api/auth/login', { email: otherOwnerEmail, password: 'Password1!' });
+    check('second workspace owner receives an HTTP-only session', otherLogin.status === 200 && !!otherLogin.cookie);
     const otherCustomer = await req('POST', '/api/crm/customers', { name: 'Other Customer' }, otherLogin.cookie);
-    const otherOwner = store.findOne('users', user => user.email.startsWith('owner') && user.email.endsWith('@other.example'));
     response = await req('GET', '/api/admin/global/users', null, superCookie);
     const globallyVisibleOwner = response.json.users.find(user => user.id === otherOwner.id);
     check('newly registered account appears immediately in Super Admin without workspace switch',

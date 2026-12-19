@@ -11,6 +11,12 @@ router.use(requireAuth);
 const clean = (value, max = 300) => String(value == null ? '' : value).trim().slice(0, max);
 const date = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : null;
 const SOURCES = { client: 'clientDocuments', customer: 'customerDocuments', supplier: 'supplierDocuments', employee: 'employeeDocuments' };
+const { signatureMatches } = require('../services/attachment-service');
+const MIME_EXT = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/webp': 'webp' };
+function signatureOk(mimeType, base64) {
+  const ext = MIME_EXT[mimeType];
+  return Boolean(ext) && signatureMatches(ext, Buffer.from(String(base64 || ''), 'base64'));
+}
 const MIME = /^data:(application\/pdf|image\/(png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
 function source(scope) { return SOURCES[scope] || null; }
 function governed(orgId, scope, documentId) { return store.findOne('documentGovernance', row => row.orgId === orgId && row.scope === scope && row.documentId === documentId); }
@@ -60,7 +66,7 @@ router.patch('/documents/:scope/:id', requirePerm('dataImport', 'edit'), (req, r
 router.post('/documents/:scope/:id/versions', requirePerm('dataImport', 'edit'), (req, res) => {
   const document = findDocument(req), match = String(req.body?.contentData || '').match(MIME);
   if (!document) return res.status(404).json({ error: 'Document not found' });
-  if (!match || String(req.body.contentData).length > 2 * 1024 * 1024) return res.status(400).json({ error: 'PDF, PNG, JPG or WEBP up to 1.5 MB is required' });
+  if (!match || String(req.body.contentData).length > 2 * 1024 * 1024 || !signatureOk(match[1], match[3])) return res.status(400).json({ error: 'PDF, PNG, JPG or WEBP up to 1.5 MB is required' });
   const current = governed(req.org.id, req.params.scope, document.id), version = (current?.version || 1) + 1;
   const revision = store.insert('documentRevisions', { orgId: req.org.id, scope: req.params.scope, documentId: document.id, version, note: clean(req.body?.note, 500), mimeType: match[1], contentData: req.body.contentData, createdBy: req.user.id });
   const values = { orgId: req.org.id, scope: req.params.scope, documentId: document.id, version, folderId: current?.folderId || null, tags: current?.tags || [], expiryDate: current?.expiryDate || null, approvalStatus: current?.approvalStatus === 'approved' ? 'pending' : (current?.approvalStatus || 'not_required'), updatedBy: req.user.id };
@@ -93,7 +99,7 @@ router.get('/documents/:scope/:id/download', requirePerm('dataImport', 'view'), 
 
 router.post('/employee-documents', requirePerm('hr', 'edit'), (req, res) => {
   const employee = store.findOne('employees', row => row.id === clean(req.body?.employeeId, 80) && row.orgId === req.org.id), match = String(req.body?.contentData || '').match(MIME);
-  if (!employee || !clean(req.body?.title, 120) || !match || String(req.body.contentData).length > 2 * 1024 * 1024) return res.status(400).json({ error: 'Employee, title and supported file up to 1.5 MB are required' });
+  if (!employee || !clean(req.body?.title, 120) || !match || String(req.body.contentData).length > 2 * 1024 * 1024 || !signatureOk(match[1], match[3])) return res.status(400).json({ error: 'Employee, title and supported file up to 1.5 MB are required' });
   const document = store.insert('employeeDocuments', { orgId: req.org.id, employeeId: employee.id, employeeName: employee.name, title: clean(req.body.title, 120), type: clean(req.body?.type, 50) || 'employment', mimeType: match[1], contentData: req.body.contentData, visibleToEmployee: req.body?.visibleToEmployee !== false, uploadedBy: req.user.id });
   audit(req.org.id, req.user.id, 'upload', 'employee_document', document.id, { employeeId: employee.id }); res.status(201).json({ document: safe(document, 'employee', req.org.id) });
 });

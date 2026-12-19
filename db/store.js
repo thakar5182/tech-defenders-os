@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Tech Defenders Business OS - Data Layer
  * ---------------------------------------
  * Synchronous in-memory document API backed by either PostgreSQL
@@ -30,7 +30,7 @@ const COLLECTIONS = [
   'employees', 'leaveRequests', 'departments', 'designations', 'holidays',
   'jobOpenings', 'candidates', 'performanceReviews', 'trainingCourses', 'trainingEnrollments',
   'approvalWorkflows', 'approvalRequests',
-  'automationRules', 'backgroundJobs', 'integrationConfigs', 'messageDeliveries',
+  'automationRules', 'automationWorkflows', 'backgroundJobs', 'integrationConfigs', 'messageDeliveries',
   'importJobs', 'importFiles', 'importRecords', 'importMappings', 'importErrors',
   'clientDocuments', 'customerDocuments', 'supplierDocuments', 'employeeDocuments', 'documentFolders', 'documentGovernance', 'documentApprovals', 'documentAccessEvents', 'portalAccess', 'portalActivities',
   'emailTemplates', 'emailCampaigns', 'emailQueue', 'emailSuppressions', 'communicationLogs',
@@ -42,7 +42,7 @@ const COLLECTIONS = [
   'salaryStructures', 'payrollAdjustments', 'financialPeriods', 'openingBalances', 'tdsRecords', 'taxDeductions', 'accountingAdjustments', 'financialVerifications',
   'gstPortalReturns', 'accountingCloseSnapshots', 'documentRevisions',
   'projects', 'projectMilestones', 'workOrders', 'timesheets', 'projectTemplates', 'projectExpenses', 'mentions', 'backupSnapshots', 'backupPolicies', 'backupAgentHeartbeats', 'disasterRecoveryLogs'
-  ,'customerSegments', 'assignmentRules', 'recurringInvoiceProfiles', 'paymentLinks'
+  ,'customerSegments', 'assignmentRules', 'recurringInvoiceProfiles', 'customerRecurring', 'paymentLinks'
   ,'followUpSequences', 'followUpEnrollments', 'quotationVersions', 'rmaRequests', 'salesTargets', 'salesCommissions'
   ,'purchaseMatchReviews', 'landedCostAllocations', 'workCenters', 'manufacturingRoutings', 'mrpRuns'
   ,'serviceDispatches', 'technicianTimeLogs', 'knowledgeArticles'
@@ -51,6 +51,10 @@ const COLLECTIONS = [
   ,'unsubscribeEvents', 'campaignEvents', 'communicationTimelines'
   ,'commerceCatalogs', 'commercePrices', 'commerceCarts', 'commerceOrders'
   ,'aiConversations', 'aiRecommendations', 'aiActionRequests', 'salesDocuments'
+  ,'attachments', 'savedViews', 'searchHistory', 'vaptAssessments', 'vaptFindings', 'hostingRecords'
+  ,'whatsappAccounts', 'whatsappMessages', 'whatsappTemplates', 'whatsappReminders', 'whatsappPreferences', 'whatsappSharePersist'
+  ,'whatsappConversationMeta'
+  ,'syncChanges', 'syncOperations', 'syncConflicts', 'idempotencyKeys'
 ];
 
 const db = {};
@@ -82,6 +86,7 @@ function load() {
   mode = 'json';
   loadJsonIntoMemory();
   loaded = true;
+  initSyncSeq();
 }
 
 async function initialize(options = {}) {
@@ -119,6 +124,7 @@ async function initialize(options = {}) {
   }
   loaded = true;
   lastPersistenceError = null;
+  initSyncSeq();
 
   if (result.rows.length === 0 && process.env.MIGRATE_JSON_TO_DATABASE === 'true') {
     for (const col of COLLECTIONS) {
@@ -128,6 +134,20 @@ async function initialize(options = {}) {
     }
     await flush();
   }
+}
+
+/* Serverless instances must not serve stale in-memory copies after another
+ * instance writes; reload the snapshot before each request. */
+async function reload() {
+  if (mode !== 'postgres' || !pool || !loaded) return;
+  await flush();
+  const result = await pool.query('SELECT name, records FROM td_collections');
+  emptyMemory();
+  for (const row of result.rows) {
+    if (COLLECTIONS.includes(row.name) && Array.isArray(row.records)) db[row.name] = row.records;
+  }
+  lastPersistenceError = null;
+  initSyncSeq();
 }
 
 function ensureLoaded() { if (!loaded) load(); }
@@ -234,25 +254,68 @@ function flushSync() {
 
 function id() { return crypto.randomUUID(); }
 function now() { return new Date().toISOString(); }
+
+/* Central change log for incremental mobile sync. Every mutation made through
+ * this store (web UI, mobile replay, background jobs) appends a sequenced
+ * entry so both platforms observe the same central database. */
+const SYNC_LOG_EXCLUDED = new Set([
+  'syncChanges', 'syncOperations', 'syncConflicts', 'idempotencyKeys',
+  'authSessions', 'authChallenges', 'securityEvents', 'auditEvents',
+  'providerWebhooks', 'apiRequestLogs', 'mobileCrashReports', 'notifications',
+  'backgroundJobs', 'messageDeliveries', 'emailQueue',
+]);
+const SYNC_LOG_MAX = 20000;
+let syncSeq = 0;
+
+function initSyncSeq() {
+  syncSeq = 0;
+  const entries = Array.isArray(db.syncChanges) ? db.syncChanges : [];
+  for (const entry of entries) {
+    if (entry && Number(entry.seq) > syncSeq) syncSeq = Number(entry.seq);
+  }
+}
+function logSyncChange(col, rec, op) {
+  if (SYNC_LOG_EXCLUDED.has(col) || !rec || !rec.id) return;
+  const changes = collection('syncChanges');
+  syncSeq += 1;
+  changes.push({
+    id: id(),
+    seq: syncSeq,
+    orgId: rec.orgId || null,
+    collection: col,
+    recordId: rec.id,
+    op,
+    updatedAt: now(),
+    version: rec.updatedAt || rec.createdAt || now(),
+  });
+  if (changes.length > SYNC_LOG_MAX) changes.splice(0, changes.length - SYNC_LOG_MAX);
+  save('syncChanges');
+}
 function insert(col, obj) {
   const rec = Object.assign({ id: id(), createdAt: now() }, obj);
-  collection(col).push(rec); save(col); return rec;
+  collection(col).push(rec); save(col); logSyncChange(col, rec, 'insert'); return rec;
 }
 function insertMany(col, arr) {
   const records = collection(col);
-  for (const obj of arr) records.push(Object.assign({ id: id(), createdAt: now() }, obj));
+  const added = [];
+  for (const obj of arr) {
+    const rec = Object.assign({ id: id(), createdAt: now() }, obj);
+    records.push(rec);
+    added.push(rec);
+  }
   save(col);
+  for (const rec of added) logSyncChange(col, rec, 'insert');
 }
 function update(col, recId, patch) {
   const rec = collection(col).find(item => item.id === recId);
   if (!rec) return null;
-  Object.assign(rec, patch, { updatedAt: now() }); save(col); return rec;
+  Object.assign(rec, patch, { updatedAt: now() }); save(col); logSyncChange(col, rec, 'update'); return rec;
 }
 function remove(col, recId) {
   const records = collection(col);
   const index = records.findIndex(item => item.id === recId);
   if (index === -1) return false;
-  records.splice(index, 1); save(col); return true;
+  const [removed] = records.splice(index, 1); save(col); logSyncChange(col, removed, 'delete'); return true;
 }
 function find(col, pred) { const records = collection(col); return pred ? records.filter(pred) : records.slice(); }
 function findOne(col, pred) { return collection(col).find(pred) || null; }
@@ -261,7 +324,7 @@ function isEmpty() { ensureLoaded(); return db.users.length === 0; }
 
 function reset() {
   if (timer) { clearTimeout(timer); timer = null; }
-  dirty.clear(); emptyMemory(); loaded = true;
+  dirty.clear(); emptyMemory(); loaded = true; syncSeq = 0;
   for (const col of COLLECTIONS) dirty.add(col);
   scheduleFlush();
 }
@@ -302,12 +365,12 @@ async function close() {
 function _resetForTests() {
   if (timer) { clearTimeout(timer); timer = null; }
   dirty.clear(); loaded = false; mode = 'json'; pool = null; schemaVersion = 0;
-  writeChain = Promise.resolve(); lastPersistenceError = null;
+  writeChain = Promise.resolve(); lastPersistenceError = null; syncSeq = 0;
   for (const col of COLLECTIONS) delete db[col];
 }
 
 module.exports = {
-  db, COLLECTIONS, DATA_DIR, initialize, load, save, flush, flushSync, reset,
+  db, COLLECTIONS, DATA_DIR, initialize, reload, load, save, flush, flushSync, reset,
   backupSync, status, close, id, now, insert, insertMany, update, remove, find,
   findOne, byId, isEmpty, query, _resetForTests
 };

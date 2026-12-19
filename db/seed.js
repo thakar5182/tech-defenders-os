@@ -35,13 +35,16 @@ function wipe() {
   }
 }
 
+const SUPERADMIN_EMAIL = String(process.env.INITIAL_SUPERADMIN_EMAIL || 'superadmin@techdefenders.in').trim().toLowerCase();
+const LEGACY_SUPERADMIN_EMAILS = [SUPERADMIN_EMAIL, 'superadmin@techdefenders.in', 'superadmin@techdefenderss.com'];
+
 function syncSuperAdminPassword() {
   if (process.env.SYNC_SUPERADMIN_PASSWORD !== 'true') return false;
   const password = String(process.env.INITIAL_SUPERADMIN_PASSWORD || '');
   if (password.length < 12) {
     throw new Error('INITIAL_SUPERADMIN_PASSWORD must contain at least 12 characters when recovery is enabled');
   }
-  const user = store.findOne('users', item => item.email === 'superadmin@techdefenders.in' && item.role === 'super_admin');
+  const user = store.findOne('users', item => LEGACY_SUPERADMIN_EMAILS.includes(item.email) && item.role === 'super_admin');
   if (!user) throw new Error('Super Admin recovery requested, but the Super Admin account was not found');
   if (!bcrypt.compareSync(password, user.passwordHash)) {
     store.update('users', user.id, {
@@ -97,7 +100,7 @@ async function run(force) {
   const randomPassword = () => configuredStaffPassword || crypto.randomBytes(24).toString('base64url');
 
   const accounts = [
-    ['Tech Defenders Super Admin', 'superadmin@techdefenders.in', 'super_admin', superAdminPassword],
+    ['Tech Defenders Super Admin', SUPERADMIN_EMAIL, 'super_admin', superAdminPassword],
     ['Tech Defenders Admin', 'admin@techdefenders.in', 'admin', randomPassword()],
     ['Sales Manager', 'sales@techdefenders.in', 'sales_manager', randomPassword()],
     ['Accountant', 'accounts@techdefenders.in', 'accountant', randomPassword()],

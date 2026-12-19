@@ -14,8 +14,8 @@ Core.route('manufacturing/boms', async () => {
       { label: 'Code', render: b => `<b>${Core.esc(b.code)}</b> <span class="badge b-neutral">rev ${Core.esc(b.revision)}</span>` },
       { label: 'Output', key: 'outputName' },
       { label: 'Output qty', num: true, key: 'outputQty' },
-      { label: 'Components', render: b => b.lines.map(l => {
-          const p = Pages._prodCache?.[l.productId];
+      { label: 'Components', render: b => (b.lines || []).map(l => {
+          const p = Pages._prodCache?.[l.productId] || (l.productName ? { name: l.productName } : null);
           return `${p ? Core.esc(p.name) : '?'} x${l.qty}${l.scrapPct ? ` (+${l.scrapPct}% scrap)` : ''}`;
         }).join('<br>') },
       { label: 'Material cost', num: true, render: b => Core.money(b.materialCost) },
@@ -35,7 +35,6 @@ Pages.openBomForm = async () => {
         <label class="field"><span>Output product *</span><select name="outputProductId" required>
           ${pd.products.filter(p => p.type !== 'service').map(p => `<option value="${p.id}">${Core.esc(p.name)}</option>`).join('')}</select></label>
         <label class="field"><span>Output quantity per batch</span><input type="number" name="outputQty" value="1" step="any"></label>
-          <label class="field"><span>Linked Sales Order</span><select name="salesOrderId"><option value="">-- None --</option>${sod.salesOrders.map(so => `<option value="${so.id}" ${so.id === defaultSO ? 'selected' : ''}>${so.number} (${Core.esc(so.customerName)})</option>`).join('')}</select></label>
         <label class="field"><span>Labor cost / unit</span><input type="number" step="any" name="laborCostPerUnit" value="0"></label>
         <label class="field"><span>Overhead / unit</span><input type="number" step="any" name="overheadPerUnit" value="0"></label>
       </div>
@@ -115,8 +114,8 @@ Core.route('manufacturing/jobs', async () => {
     ${Core.table([
       { label: 'Job', render: j => `<b>${Core.esc(j.number)}</b><br><small class="muted">${Core.esc(j.bomCode)} &rarr; ${Core.esc(j.outputName)}</small>` },
       { label: 'Planned', num: true, key: 'plannedQty' },
-      { label: 'Issued', render: j => j.issues.length ? j.issues.map(i => `${Core.esc(i.name)} x${i.qty}`).join('<br>') : '-' },
-      { label: 'Output', render: j => j.outputs.length
+      { label: 'Issued', render: j => (j.issues || []).length ? j.issues.map(i => `${Core.esc(i.name)} x${i.qty}`).join('<br>') : '-' },
+      { label: 'Output', render: j => (j.outputs || []).length
           ? j.outputs.map(o => `<span class="badge b-success">+${o.goodQty}</span> <span class="badge b-danger">-${o.rejectedQty}</span>`).join(' ')
           : '-' },
       { label: 'Due', render: j => Core.fmtDate(j.dueDate) },
@@ -319,20 +318,47 @@ Pages.openAmcForm = function () {
 Core.route('service/tickets', async () => {
   const d = await Core.get('/service/tickets');
   const canEdit = Core.can('service', 'edit');
+  let activeStatus = '';
   document.getElementById('content').innerHTML = `
     ${Core.pageHead('Service Tickets', 'SLA-tracked tickets with engineer assignment and parts usage',
-      Core.can('service', 'create') ? '<button class="btn btn-gold" onclick="Pages.openTicketForm()">+ New Ticket</button>' : '')}
-    ${Core.table([
+      Core.can('service', 'create') ? '<button class="btn btn-primary btn-lg" onclick="Pages.openTicketForm()">+ New Ticket</button>' : '')}
+    <div class="card">
+      <div class="toolbar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" id="tkt-chips">
+          <button type="button" class="chip active" data-st="">All <span class="tab__count">${d.tickets.length}</span></button>
+          ${['open', 'assigned', 'in_progress', 'resolved', 'closed'].map(st => `<button type="button" class="chip" data-st="${st}" style="text-transform:capitalize">${st.replace('_', ' ')} <span class="tab__count">${d.tickets.filter(x => x.status === st).length}</span></button>`).join('')}
+        </div>
+        <input id="tkt-search" type="search" placeholder="Search ticket #, subject, customer..." style="width:240px;height:38px;border-radius:99px">
+      </div>
+      <div id="tkt-table-host"></div>
+    </div>`;
+  const paintTkt = () => {
+    const q = (document.getElementById('tkt-search')?.value || '').toLowerCase();
+    const rows = d.tickets.filter(t => (!activeStatus || t.status === activeStatus) && (!q || `${t.number} ${t.subject} ${t.customerName || ''}`.toLowerCase().includes(q)));
+    document.getElementById('tkt-table-host').innerHTML = Core.table([
       { label: 'Ticket', render: t => `<b>${Core.esc(t.number)}</b><br><small class="muted">${Core.esc(t.subject)}</small>` },
-      { label: 'Customer', key: 'customerName' },
+      { label: 'Customer', render: t => `<div class="person-cell">${Core.monogram(t.customerName)}<span><b>${Core.esc(t.customerName || '-')}</b></span></div>` },
       { label: 'Priority', render: t => Core.badge(t.priority) },
       { label: 'Assignee', key: 'assignedName' },
       { label: 'SLA', render: t => t.slaBreached ? '<span class="badge b-danger">breached</span>' : `<small class="muted">due ${new Date(t.resolutionDueAt).toLocaleString('en-IN')}</small>` },
       { label: 'Status', render: t => Core.badge(t.status) },
-      { label: '', render: t => canEdit ? `<div class="actions-cell">
-          <button class="btn btn-outline btn-sm" onclick="Pages.openTicketDetail('${t.id}')">Manage</button>
-        </div>` : '' }
-    ], d.tickets, { emptyTitle: 'No tickets', emptyText: 'Log customer issues here.' })}`;
+      { label: '', render: t => {
+        const canWa = Core.can && (Core.can('whatsapp', 'view') || Core.can('communication', 'view'));
+        if (!canEdit && !canWa) return '';
+        return `<div class="actions-cell">
+          ${canEdit ? `<button class="btn btn-outline btn-sm" onclick="Pages.openTicketDetail('${t.id}')">Manage</button>` : ''}
+          ${canWa ? `<button class="btn btn-outline btn-sm" onclick="Core.WhatsAppShare.open({entity:'ticket',id:'${t.id}'})">WhatsApp</button>` : ''}
+        </div>`;
+      } }
+    ], rows, { emptyTitle: 'No tickets', emptyText: 'Log customer issues here.' });
+  };
+  paintTkt();
+  document.querySelectorAll('#tkt-chips .chip').forEach(b => b.addEventListener('click', () => {
+    activeStatus = b.dataset.st || '';
+    document.querySelectorAll('#tkt-chips .chip').forEach(c => c.classList.toggle('active', c === b));
+    paintTkt();
+  }));
+  document.getElementById('tkt-search').addEventListener('input', paintTkt);
 });
 
 Pages.openTicketForm = function (selectedCustomerId) {
@@ -348,7 +374,8 @@ Pages.openTicketForm = function (selectedCustomerId) {
         { name: 'assetDesc', label: 'Asset / serial no.', half: true }
       ],
       submitLabel: 'Create ticket',
-      onSubmit: async v => { await Core.post('/service/tickets', v); toast('Created', 'Ticket logged', 'success'); Core.render(); }
+      attachments: { module: 'ticket', title: 'Screenshots & supporting documents' },
+      onSubmit: async v => { const r = await Core.post('/service/tickets', v); toast('Created', 'Ticket logged', 'success'); Core.render(); return r.ticket; }
     });
   });
 };
@@ -392,10 +419,19 @@ Pages.openTicketDetail = async id => {
             <button class="btn btn-outline btn-sm">Consume part</button>
           </form>
         </div>
-      </div>`,
+      </div>
+      <div id="ticket-att-slot" style="margin-top:16px"></div>
+      <div id="ticket-timeline-slot" style="margin-top:8px"></div>`,
     footer: `<button class="btn btn-outline" data-cancel>Close</button>`
   });
   m.el.querySelector('[data-cancel]').onclick = m.close;
+
+  const ticketAttSlot = m.el.querySelector('#ticket-att-slot');
+  if (ticketAttSlot && window.Core.Attachments) {
+    ticketAttSlot.innerHTML = Core.Attachments.sectionHtml({ module: 'ticket', recordId: t.id, title: 'Ticket attachments & resolution evidence' });
+    Core.Attachments.mount(ticketAttSlot);
+    Core.Attachments.mountTimeline(m.el.querySelector('#ticket-timeline-slot'), { module: 'ticket', recordId: t.id });
+  }
 
   /* assign dropdown */
   const assignHtml = `<label class="field" style="margin-top:12px"><span>Assign engineer</span><select id="assign-select">
@@ -439,14 +475,36 @@ Pages.openTicketDetail = async id => {
 /* ================= FINANCE - ACCOUNTS ================= */
 Core.route('finance/accounts', async () => {
   const d = await Core.get('/finance/accounts');
+  let activeType = '';
   document.getElementById('content').innerHTML = `
     ${Core.pageHead('Chart of Accounts', 'Double-entry foundation for all postings',
-      Core.can('finance', 'create') ? '<button class="btn btn-gold" onclick="Pages.openAccountForm()">+ New Account</button>' : '')}
-    ${Core.table([
+      Core.can('finance', 'create') ? '<button class="btn btn-primary btn-lg" onclick="Pages.openAccountForm()">+ New Account</button>' : '')}
+    <div class="card">
+      <div class="toolbar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" id="coa-chips">
+          <button type="button" class="chip active" data-tp="">All <span class="tab__count">${d.accounts.length}</span></button>
+          ${['asset', 'liability', 'equity', 'income', 'expense'].map(tp => `<button type="button" class="chip" data-tp="${tp}" style="text-transform:capitalize">${tp} <span class="tab__count">${d.accounts.filter(x => x.type === tp).length}</span></button>`).join('')}
+        </div>
+        <input id="coa-search" type="search" placeholder="Search code or account..." style="width:240px;height:38px;border-radius:99px">
+      </div>
+      <div id="coa-table-host"></div>
+    </div>`;
+  const paintCOA = () => {
+    const q = (document.getElementById('coa-search')?.value || '').toLowerCase();
+    const rows = d.accounts.filter(a => (!activeType || a.type === activeType) && (!q || `${a.code} ${a.name}`.toLowerCase().includes(q)));
+    document.getElementById('coa-table-host').innerHTML = Core.table([
       { label: 'Code', render: a => `<b>${Core.esc(a.code)}</b>` },
       { label: 'Account name', key: 'name' },
-      { label: 'Type', render: a => Core.badge(a.type === 'income' ? 'approved' : a.type === 'expense' ? 'pending' : 'info') + ' ' + a.type }
-    ], d.accounts, { emptyTitle: 'No accounts' })}`;
+      { label: 'Type', render: a => Core.badge(a.type) }
+    ], rows, { emptyTitle: 'No accounts' });
+  };
+  paintCOA();
+  document.querySelectorAll('#coa-chips .chip').forEach(b => b.addEventListener('click', () => {
+    activeType = b.dataset.tp || '';
+    document.querySelectorAll('#coa-chips .chip').forEach(c => c.classList.toggle('active', c === b));
+    paintCOA();
+  }));
+  document.getElementById('coa-search').addEventListener('input', paintCOA);
 });
 
 Pages.openAccountForm = function () {
@@ -466,15 +524,28 @@ Pages.openAccountForm = function () {
 Core.route('finance/journals', async () => {
   const d = await Core.get('/finance/journals');
   document.getElementById('content').innerHTML = `
-    ${Core.pageHead('Journal Entries', 'Auto-posted from invoices, receipts, GRNs and expenses - plus manual entries',
-      Core.can('finance', 'create') ? '<button class="btn btn-gold" onclick="Pages.openJournalForm()">+ Manual Journal</button>' : '')}
-    ${Core.table([
+    ${Core.pageHead('Journal Entries', 'Auto-posted from invoices, receipts, GRNs and expenses — plus manual entries',
+      Core.can('finance', 'create') ? '<button class="btn btn-primary btn-lg" onclick="Pages.openJournalForm()">+ Manual Journal</button>' : '')}
+    <div class="card">
+      <div class="toolbar">
+        <span class="muted" style="font-size:13px;font-weight:600">${d.journals.length} journal entries</span>
+        <input id="jr-search" type="search" placeholder="Search narration, entry #..." style="width:240px;height:38px;border-radius:99px">
+      </div>
+      <div id="jr-table-host"></div>
+    </div>`;
+  const paintJr = () => {
+    const q = (document.getElementById('jr-search')?.value || '').toLowerCase();
+    const rows = d.journals.filter(j => !q || `${j.number} ${j.narration || ''}`.toLowerCase().includes(q)).slice(0, 40);
+    document.getElementById('jr-table-host').innerHTML = Core.table([
       { label: 'Entry', render: j => `<b>${Core.esc(j.number)}</b><br><small class="muted">${Core.esc(j.narration)}</small>` },
       { label: 'Date', render: j => Core.fmtDate(j.date) },
       { label: 'Source', render: j => Core.badge(j.refType || 'manual') },
-      { label: 'Lines', render: j => j.lines.map(l =>
+      { label: 'Lines', render: j => (j.lines || []).map(l =>
           `${Core.esc(l.accountName)} <b style="float:right">${l.debit ? 'Dr ' + Core.money(l.debit) : 'Cr ' + Core.money(l.credit)}</b>`).join('<br>') }
-    ], d.journals.slice(0, 40), { emptyTitle: 'No journals yet' })}`;
+    ], rows, { emptyTitle: 'No journals yet' });
+  };
+  paintJr();
+  document.getElementById('jr-search').addEventListener('input', paintJr);
 });
 
 Pages.openJournalForm = async () => {
@@ -483,23 +554,32 @@ Pages.openJournalForm = async () => {
     title: 'Manual journal entry (must balance)',
     wide: true,
     body: `<form id="jr-form">
+      <div id="jr-error" class="auth-error" style="display:none;padding:10px 14px;border-radius:10px;background:var(--bad-soft);color:var(--bad);font-size:13px;font-weight:600"></div>
       <label class="field"><span>Narration *</span><input name="narration" required></label>
       <div id="jr-lines">
-        <div class="grid-2 jr-line" style="margin-bottom:8px;grid-template-columns:2fr 1fr 1fr auto">
+        <div class="line-grid jr-line" style="margin-bottom:8px">
           <select name="acc">${ad.accounts.map(a => `<option value="${a.id}">${Core.esc(a.code)} - ${Core.esc(a.name)}</option>`).join('')}</select>
           <input type="number" step="any" name="debit" placeholder="debit">
           <input type="number" step="any" name="credit" placeholder="credit">
-          <button type="button" class="rm" onclick="this.closest('.jr-line').remove()">&times;</button>
+          <button type="button" class="rm" onclick="if(document.querySelectorAll('#jr-lines .jr-line').length>1)this.closest('.jr-line').remove()">&times;</button>
+        </div>
+        <div class="line-grid jr-line" style="margin-bottom:8px">
+          <select name="acc">${ad.accounts.map(a => `<option value="${a.id}">${Core.esc(a.code)} - ${Core.esc(a.name)}</option>`).join('')}</select>
+          <input type="number" step="any" name="debit" placeholder="debit">
+          <input type="number" step="any" name="credit" placeholder="credit">
+          <button type="button" class="rm" onclick="if(document.querySelectorAll('#jr-lines .jr-line').length>1)this.closest('.jr-line').remove()">&times;</button>
         </div>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" onclick="Pages.addJrLine()">+ Add line</button>
+      <button type="button" class="btn btn-outline btn-sm" style="align-self:flex-start" onclick="Pages.addJrLine()">+ Add line</button>
     </form>`,
-    footer: `<button class="btn btn-outline" data-cancel>Cancel</button>
-             <button class="btn btn-gold" type="submit" form="jr-form">Post journal</button>`
+    footer: `<button class="btn btn-gold" type="submit" form="jr-form">Post journal</button>
+             <button class="btn btn-outline" data-cancel>Cancel</button>`
   });
   m.el.querySelector('[data-cancel]').onclick = m.close;
   m.el.querySelector('#jr-form').addEventListener('submit', async e => {
     e.preventDefault();
+    const errBox = m.el.querySelector('#jr-error');
+    if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
     const fd = new FormData(e.target);
     const lines = [...m.el.querySelectorAll('.jr-line')].map(row => ({
       accountId: row.querySelector('select').value,
@@ -510,7 +590,10 @@ Pages.openJournalForm = async () => {
       await Core.post('/finance/journals', { narration: fd.get('narration'), lines });
       toast('Posted', 'Balanced journal posted', 'success');
       m.close(); Core.render();
-    } catch (err) { toast('Rejected', err.message, 'error'); }
+    } catch (err) {
+      if (errBox) { errBox.style.display = 'block'; errBox.textContent = err.message; }
+      toast('Rejected', err.message, 'error');
+    }
   });
 };
 Pages.addJrLine = () => {
@@ -564,7 +647,8 @@ Pages.openExpenseForm = function () {
         { name: 'note', label: 'Note' }
       ],
       submitLabel: 'Submit expense',
-      onSubmit: async v => { await Core.post('/finance/expenses', v); toast('Submitted', 'Expense pending approval', 'success'); Core.render(); }
+      attachments: { module: 'finance-expense', title: 'Receipts & payment proof' },
+      onSubmit: async v => { const r = await Core.post('/finance/expenses', v); toast('Submitted', 'Expense pending approval', 'success'); Core.render(); return r.expense; }
     });
   });
 };
@@ -617,12 +701,13 @@ Core.route('hr/employees', async () => {
     <div class="card"><div class="card-head"><h3>Employee directory</h3><span class="muted">${d.employees.length} records</span></div>
     ${Core.table([
       { label: 'Emp code', render: e => `<b>${Core.esc(e.empCode)}</b>` },
-      { label: 'Name', key: 'name' },
+      { label: 'Name', render: e => `<div class="person-cell">${Core.monogram(e.name)}<span><b>${Core.esc(e.name)}</b></span></div>` },
       { label: 'Department', key: 'department' },
       { label: 'Designation', key: 'designation' },
       { label: 'Contact', render: e => `${Core.esc(e.email || '-')}<br><small class="muted">${Core.esc(e.phone || '')}</small>` },
       { label: 'Joined', render: e => Core.fmtDate(e.joinDate) },
-      { label: 'Status', render: e => Core.badge(e.status) }
+      { label: 'Status', render: e => Core.badge(e.status) },
+      { label: '', render: e => Core.can('hr', 'view') ? `<button class="btn btn-outline btn-sm" onclick="Pages.openEmployeeFiles('${Core.esc(e.id)}','${Core.esc(e.name)}')">Files</button>` : '' }
     ], d.employees, { emptyTitle: 'No employees' })}</div>
     <div class="grid-even">
       <div class="card"><div class="card-head"><h3>Departments & designations</h3></div>
@@ -673,8 +758,16 @@ Pages.openEmployeeForm = function () {
       { name: 'joinDate', label: 'Join date', type: 'date', half: true }
     ],
     submitLabel: 'Add employee',
-    onSubmit: async v => { await Core.post('/admin/employees', v); toast('Added', 'Employee created', 'success'); Core.render(); }
+    attachments: { module: 'hr-employee', title: 'Employee documents (ID, resume, certificates)' },
+    onSubmit: async v => { const r = await Core.post('/admin/employees', v); toast('Added', 'Employee created', 'success'); Core.render(); return r.employee; }
   });
+};
+
+Pages.openEmployeeFiles = function (id, name) {
+  const modal = Core.openModal({ title: 'Documents — ' + (name || ''), wide: true, body: '', footer: '<button class="btn btn-outline" data-close>Close</button>' });
+  modal.el.querySelector('.modal-body').innerHTML = Core.Attachments.sectionHtml({ module: 'hr-employee', recordId: id, title: 'Employee documents (ID, certificates, agreements)' });
+  Core.Attachments.mount(modal.el);
+  modal.el.querySelector('[data-close]').onclick = modal.close;
 };
 
 Pages.openDepartmentForm = function () {
@@ -786,8 +879,8 @@ Core.route('reports/sales', async () => {
   document.getElementById('content').innerHTML = `
     ${Core.pageHead('Sales Report', 'Invoiced vs collected - last 12 months')}
     <div class="card"><div class="card-head"><h3>Monthly invoicing & collection</h3>
-      <div class="legend"><span><i style="background:linear-gradient(180deg,var(--gold),#9c7c1e)"></i>Invoiced</span>
-      <span><i style="background:#0a0a0a"></i>Collected</span></div></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Invoiced</span>
+      <span><i style="background:var(--action)"></i>Collected</span></div></div>
       <div class="card-pad">${Core.barChart(rows, 'invoiced', 'month')}</div>
     </div>
     <div style="margin-top:16px">
@@ -823,7 +916,7 @@ Core.route('reports/receivables', async () => {
       { label: 'Due date', render: r => Core.fmtDate(r.dueDate) },
       { label: 'Days late', num: true, key: 'daysLate' },
       { label: 'Balance', num: true, render: r => Core.money(r.balance) }
-    ], d.overdueDetails, { emptyTitle: 'Nothing overdue', emptyIcon: '&#9989;', emptyText: 'All invoices are within terms.' })}`;
+    ], d.overdueDetails, { emptyTitle: 'Nothing overdue', emptyIcon: Core.iconSvg('check'), emptyText: 'All invoices are within terms.' })}`;
 });
 
 Core.route('reports/stock', async () => {
@@ -1062,7 +1155,7 @@ Pages.changeGlobalPassword = id => {
   const user = Pages._globalControl?.users.find(item => item.id === id);
   if (!user) return;
   const modal = Core.openModal({
-    title: 'Change password Â· ' + user.name,
+    title: 'Change password · ' + user.name,
     body: `<p class="muted" style="margin-bottom:14px">This works across organizations. Existing sessions will be revoked.</p>
       <form id="global-password-form" class="grid-2">
         <label class="field"><span>New password</span><input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -1101,12 +1194,12 @@ Pages.manageGlobalDashboard = async id => {
     Pages._globalDashboard = { id, preview };
     const user = preview.user;
     const modal = Core.openModal({
-      title: 'Dashboard Control Â· ' + user.name,
+      title: 'Dashboard Control · ' + user.name,
       wide: true,
       className: 'dashboard-control-modal',
       body: `<div class="dashboard-user-strip">
           <div class="avatar">${Core.esc(user.name.split(' ').map(word => word[0]).slice(0, 2).join('').toUpperCase())}</div>
-          <div><b>${Core.esc(user.name)}</b><small>${Core.esc(user.email)} Â· ${Core.esc(preview.organization?.name || '')}</small></div>
+          <div><b>${Core.esc(user.name)}</b><small>${Core.esc(user.email)} · ${Core.esc(preview.organization?.name || '')}</small></div>
           <span class="role-pill ${user.role === 'admin' ? 'role-admin' : ''}">${Core.esc(Core.roleLabel(user.role))}</span>
         </div>
         <div class="dashboard-control-grid">
@@ -1141,7 +1234,7 @@ Pages.renderGlobalDashboardControl = () => {
   widgetHost.innerHTML = data.dashboardWidgets.map(widget => {
     const checked = user.effectiveDashboardWidgets[widget.key] === true;
     const prerequisite = user.effectiveAccess.dashboard === true && user.effectiveAccess[widget.requiredModule] === true;
-    return `<div class="policy-row ${prerequisite ? '' : 'policy-disabled'}"><div><b>${Core.esc(widget.label)}</b><small>${Core.esc(widget.description)}${prerequisite ? '' : ' Â· enable ' + Core.roleLabel(widget.requiredModule) + ' first'}</small></div><span class="access-state">${checked ? 'On' : 'Off'}</span><label class="ios-switch"><input type="checkbox" data-global-widget="${widget.key}" ${checked ? 'checked' : ''} ${prerequisite ? '' : 'disabled'} aria-label="${Core.esc(widget.label)} for ${Core.esc(user.name)}"><span class="ios-track"></span></label></div>`;
+    return `<div class="policy-row ${prerequisite ? '' : 'policy-disabled'}"><div><b>${Core.esc(widget.label)}</b><small>${Core.esc(widget.description)}${prerequisite ? '' : ' · enable ' + Core.roleLabel(widget.requiredModule) + ' first'}</small></div><span class="access-state">${checked ? 'On' : 'Off'}</span><label class="ios-switch"><input type="checkbox" data-global-widget="${widget.key}" ${checked ? 'checked' : ''} ${prerequisite ? '' : 'disabled'} aria-label="${Core.esc(widget.label)} for ${Core.esc(user.name)}"><span class="ios-track"></span></label></div>`;
   }).join('');
   previewHost.innerHTML = `<div class="preview-shell"><div class="preview-top"><span>Dashboard</span><b>${Core.esc(user.name.split(' ')[0])}</b></div><div class="preview-grid">${state.preview.widgets.map(widget => `<div class="preview-widget ${widget.enabled ? '' : 'preview-off'}"><span>${Core.esc(widget.label)}</span><b>${widget.format === 'money' ? Core.moneyShort(widget.primary) : Core.esc(widget.primary)}</b><small>${Core.esc(widget.enabled ? widget.secondary : 'Hidden by Super Admin')}</small></div>`).join('')}</div></div>`;
   moduleHost.querySelectorAll('[data-global-module]').forEach(input => input.addEventListener('change', () => Pages.setGlobalPolicy(input, 'module')));
@@ -1183,7 +1276,7 @@ Core.route('admin/users', async () => {
   const canDelete = Core.can('admin', 'delete');
   const actorIsSuperAdmin = Core.state.user.role === 'super_admin';
   document.getElementById('content').innerHTML = `
-    ${Core.pageHead('Users & Roles', `${Core.esc(Core.state.org.name)} Â· role and password controls are enforced on every API call`,
+    ${Core.pageHead('Users & Roles', `${Core.esc(Core.state.org.name)} · role and password controls are enforced on every API call`,
       Core.can('admin', 'create') ? '<button class="btn btn-gold" onclick="Pages.openUserForm()">+ Add User</button>' : '')}
     ${Core.table([
       { label: 'User', render: u => `<b>${Core.esc(u.name)}</b><br><small class="muted">${Core.esc(u.email)}</small>` },
@@ -1225,7 +1318,7 @@ Pages.openUserForm = function () {
         Core.openModal({
           title: 'User created - share temp password',
           body: `<p style="font-size:14px">One-time temporary password for <b>${Core.esc(v.email)}</b>:</p>
-            <code style="display:block;background:#faf7ec;padding:12px;border-radius:8px;font-size:16px;font-weight:700;margin-top:10px">${Core.esc(r.tempPassword)}</code>
+            <code class="credential-code">${Core.esc(r.tempPassword)}</code>
             <p class="fine muted" style="margin-top:10px">Share it securely. The user should change it after first sign-in.</p>`,
           footer: '<button class="btn btn-gold" data-cancel>Done</button>'
         });
@@ -1250,7 +1343,7 @@ Pages.resetUserPw = async id => {
     const r = await Core.patch('/admin/users/' + id, { resetPassword: true });
     Core.openModal({
       title: 'New temporary password',
-      body: `<code style="display:block;background:#faf7ec;padding:12px;border-radius:8px;font-size:16px;font-weight:700">${Core.esc(r.tempPassword)}</code>
+      body: `<code class="credential-code">${Core.esc(r.tempPassword)}</code>
         <p class="fine muted" style="margin-top:10px">Share securely - it will not be shown again.</p>`,
       footer: '<button class="btn btn-gold" data-cancel>Done</button>'
     });
@@ -1287,7 +1380,7 @@ Pages.changeUserPassword = id => {
   const user = Pages._adminUsers?.find(item => item.id === id);
   if (!user) return;
   const modal = Core.openModal({
-    title: `Change password Â· ${Core.esc(user.name)}`,
+    title: `Change password · ${Core.esc(user.name)}`,
     body: `<p class="muted" style="margin-bottom:14px">The new password is never displayed or stored as plain text. All existing sessions will be revoked.</p>
       <form id="admin-password-form" class="grid-2">
         <label class="field"><span>New password</span><input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -1331,15 +1424,17 @@ Core.route('admin/settings', async () => {
     ? Pages._accessUserId : accessData.users[0]?.id;
   document.getElementById('content').innerHTML = `
     ${Core.pageHead('Company Settings', 'Organization profile, security and per-user section visibility')}
-    <div class="card card-pad" style="max-width:760px">
+    <div class="card card-pad">
       <form id="settings-form">
-        <div class="grid-2">
+        <div class="grid-3">
           <label class="field"><span>Company name</span><input name="name" value="${Core.esc(org.name)}"></label>
           <label class="field"><span>Legal name</span><input name="legalName" value="${Core.esc(org.legalName || '')}"></label>
+          <label class="field"><span>Tagline</span><input name="tagline" value="${Core.esc(org.tagline || 'Protecting Your Digital Future')}"></label>
           <label class="field"><span>GSTIN</span><input name="gstin" value="${Core.esc(org.gstin || '')}"></label>
           <label class="field"><span>PAN</span><input name="pan" value="${Core.esc(org.pan || '')}"></label>
           <label class="field"><span>Email</span><input name="email" value="${Core.esc(org.email || '')}"></label>
           <label class="field"><span>Phone</span><input name="phone" value="${Core.esc(org.phone || '')}"></label>
+          <label class="field"><span>Website</span><input name="website" value="${Core.esc(org.website || '')}" placeholder="https://techdefenders.in"></label>
           <label class="field"><span>State code (GST)</span><input name="stateCode" value="${Core.esc(org.stateCode)}"></label>
           <label class="field"><span>Financial year start</span><input type="date" name="financialYearStart" value="${Core.esc(org.financialYearStart)}"></label>
           <label class="field"><span>MSME / UDYAM No.</span><input name="msmeNo" value="${Core.esc(org.msmeNo || '')}"></label>
@@ -1354,9 +1449,9 @@ Core.route('admin/settings', async () => {
           <label class="field"><span>State</span><input name="state" value="${Core.esc(org.address?.state || '')}"></label>
           <label class="field"><span>PIN code</span><input name="pincode" value="${Core.esc(org.address?.pincode || '')}"></label>
         </div>
-        <label class="field" style="margin-bottom:14px"><span>Default invoice terms and conditions</span><textarea name="invoiceTerms" rows="3" placeholder="Subject to local jurisdiction. Goods once sold will not be taken back.">${Core.esc(org.invoiceTerms || '')}</textarea></label>
-        <label class="check" style="margin-bottom:14px"><input type="checkbox" name="allowNegativeStock" ${org.allowNegativeStock ? 'checked' : ''}> Allow negative stock (disable stock blocking)</label>
-        <button class="btn btn-gold">Save Settings</button>
+        <label class="field" style="margin-top:6px;margin-bottom:4px"><span>Default invoice terms and conditions</span><textarea name="invoiceTerms" rows="3" placeholder="Subject to local jurisdiction. Goods once sold will not be taken back.">${Core.esc(org.invoiceTerms || '')}</textarea></label>
+        <label class="check" style="margin:4px 0 8px"><input type="checkbox" name="allowNegativeStock" ${org.allowNegativeStock ? 'checked' : ''}> Allow negative stock (disable stock blocking)</label>
+        <button class="btn btn-gold" type="submit">Save Settings</button>
       </form>
     </div>
 
@@ -1367,7 +1462,7 @@ Core.route('admin/settings', async () => {
     <div class="access-layout">
       <div class="card access-users" id="access-users">
         ${accessData.users.map(user => `<button class="access-user ${user.id === Pages._accessUserId ? 'active' : ''}" data-user-id="${user.id}">
-          <b>${Core.esc(user.name)}</b><small>${Core.esc(user.email)} Â· ${Core.esc(user.role.replace(/_/g, ' '))}</small>
+          <b>${Core.esc(user.name)}</b><small>${Core.esc(user.email)} · ${Core.esc(user.role.replace(/_/g, ' '))}</small>
         </button>`).join('')}
       </div>
       <div class="card">
@@ -1387,9 +1482,9 @@ Core.route('admin/settings', async () => {
       const logoData = await toDataUrl(fd.get('logoFile'));
       const upiQrData = await toDataUrl(fd.get('upiQrFile'));
       await Core.patch('/admin/settings', {
-        name: fd.get('name'), legalName: fd.get('legalName'),
+        name: fd.get('name'), legalName: fd.get('legalName'), tagline: fd.get('tagline'),
         gstin: fd.get('gstin'), pan: fd.get('pan'),
-        email: fd.get('email'), phone: fd.get('phone'),
+        email: fd.get('email'), phone: fd.get('phone'), website: fd.get('website'),
         stateCode: fd.get('stateCode'), financialYearStart: fd.get('financialYearStart'),
         msmeNo: fd.get('msmeNo'), upiId: fd.get('upiId'), bankName: fd.get('bankName'),
         bankAccountNo: fd.get('bankAccountNo'), bankIfsc: fd.get('bankIfsc'), invoiceTerms: fd.get('invoiceTerms'),
@@ -1438,7 +1533,7 @@ Core.route('admin/audit', async () => {
     ${Core.table([
       { label: 'When', render: a => new Date(a.createdAt).toLocaleString('en-IN') },
       { label: 'Actor', key: 'actorName' },
-      { label: 'Action', render: a => Core.badge(['delete', 'cancel', 'rejected'].includes(a.action) ? 'lost' : 'info') + ' ' + Core.esc(a.action) },
+      { label: 'Action', render: a => Core.badge(a.action) },
       { label: 'Entity', render: a => `${Core.esc(a.entity)}<br><small class="muted">${Core.esc(String(a.entityId || '').slice(0, 8))}</small>` },
       { label: 'Details', render: a => `<small>${Core.esc(a.meta || '-')}</small>` }
     ], d.events, { emptyTitle: 'No audit events' })}`;
@@ -1446,74 +1541,72 @@ Core.route('admin/audit', async () => {
 
 /* ================= PRINT DOCUMENTS ================= */
 Core.route('print/quotation/:id', async p => {
-    const d = await Core.get('/sales/quotations/' + p.id);
-    const q = d.quotation, cust = d.customer, org = d.org;
-    const t = q.totals || {};
-    const isInterState = Number(t.igst || 0) > 0;
-    const customerAddress = [cust?.billingAddress?.line1, cust?.billingAddress?.city, cust?.billingAddress?.state, cust?.billingAddress?.pincode].filter(Boolean).join(', ') || '-';
-    const orgAddress = [org.address?.line1, org.address?.city, org.address?.state, org.address?.pincode].filter(Boolean).join(', ') || '-';
-    document.getElementById('content').innerHTML = `
-      <div class="no-print" style="max-width:900px;margin:0 auto 14px;display:flex;gap:10px;justify-content:flex-end">
-        <button class="btn btn-outline" onclick="location.hash='#/sales/quotations'">Back to List</button>
-        <button class="btn btn-outline" onclick="location.hash='#/sales/quotations/${p.id}'">Edit Quotation</button>
-        <button class="btn btn-gold" onclick="window.print()">Print / Save PDF</button>
+  const d = await Core.get('/sales/quotations/' + p.id);
+  const q = d.quotation, cust = d.customer || {}, org = d.org || Core.state.org || {};
+  document.getElementById('content').innerHTML = `
+    <div class="td-doc-toolbar no-print">
+      <div class="td-doc-toolbar__group">
+        <button class="btn btn-outline btn-sm" onclick="location.hash='#/sales/quotations'">&larr; Quotations</button>
+        <button class="btn btn-outline btn-sm" id="pq-edit">Edit Quotation</button>
+        <button class="btn btn-outline btn-sm" id="pq-dup">Duplicate</button>
       </div>
-      <div class="print-doc gst-print">
-        <header class="gst-brand"><img src="${Core.esc(org.logoData || '/assets/tech-defenders-logo.webp')}" alt="${Core.esc(org.name)} logo"><div><b>${Core.esc(org.legalName || org.name)}</b><p>${Core.esc(orgAddress)}</p><p>GSTIN: <strong>${Core.esc(org.gstin || '-')}</strong> &nbsp; PAN: ${Core.esc(org.pan || '-')} &nbsp; Phone: ${Core.esc(org.phone || '-')}</p><p>${org.msmeNo ? `MSME / UDYAM: <strong>${Core.esc(org.msmeNo)}</strong> &nbsp;` : ''}${Core.esc(org.email || '')}</p></div></header>
-        <div class="gst-titlebar"><strong>GSTIN: ${Core.esc(org.gstin || '-')}</strong><h1>QUOTATION / ESTIMATE</h1><strong>${q.status.toUpperCase()}</strong></div>
-        <section class="gst-party-grid">
-          <div class="gst-recipient"><b>M/S&nbsp; ${Core.esc(cust?.name || '-')}</b><p><strong>Address</strong> ${Core.esc(customerAddress)}</p><p><strong>Phone</strong> ${Core.esc(cust?.phone || '-')}</p><p><strong>GSTIN</strong> ${Core.esc(cust?.gstin || '-')}</p></div>
-          <div class="gst-document"><div><b>Quote No.</b><span>${Core.esc(q.number)}</span><b>Date</b><span>${Core.fmtDate(q.date)}</span></div><div><b>Valid Until</b><span>${q.validUntil ? Core.fmtDate(q.validUntil) : '-'}</span></div></div>
-        </section>
-        <table class="gst-lines">
-          <thead><tr><th rowspan="2">Sr.<br>No.</th><th rowspan="2">Name of Product / Service</th><th rowspan="2">HSN / SAC</th><th rowspan="2">Qty</th><th rowspan="2">Rate</th><th rowspan="2">Taxable Value</th><th colspan="2">${isInterState ? 'IGST' : 'CGST + SGST'}</th><th rowspan="2">Total</th></tr><tr><th>%</th><th>Amount</th></tr></thead>
-          <tbody>
-            ${(q.lines || []).map((l, i) => `<tr>
-              <td>${i + 1}</td><td>${Core.esc(l.name)}</td><td>${Core.esc(l.hsn || '-')}</td><td>${l.qty} ${Core.esc(l.uom || '')}</td><td class="num">${Core.money(l.rate)}</td><td class="num">${Core.money(l.taxableValue || (l.qty * l.rate))}</td><td>${l.gstRate || 0}%</td><td class="num">${Core.money(isInterState ? l.igst : ((l.cgst || 0) + (l.sgst || 0)))}</td><td class="num">${Core.money(l.lineTotal || 0)}</td></tr>`).join('')}
-          </tbody>
-          <tfoot><tr><th colspan="3">Total</th><th>${(q.lines || []).reduce((sum, line) => sum + Number(line.qty || 0), 0)} NOS</th><th></th><th class="num">${Core.money(t.taxable)}</th><th></th><th class="num">${Core.money((t.cgst || 0) + (t.sgst || 0) + (t.igst || 0))}</th><th class="num">${Core.money(t.grandTotal)}</th></tr></tfoot>
-        </table>
-        <section class="gst-bottom"><div class="gst-left"><div class="gst-words"><b>Total in words:</b> ${Core.esc(Pages.amountInWords(t.grandTotal))} Rupees Only</div><div class="gst-terms"><b>Notes & Terms</b><br>${Core.esc(q.notes || org.invoiceTerms || `Subject to ${org.address?.state || 'local'} jurisdiction.`)}</div><div class="gst-customer-sign"><b>Customer Signature / Seal</b></div></div><div class="gst-qr"></div><div class="gst-summary"><div><span>Taxable Amount</span><b>${Core.money(t.taxable)}</b></div><div><span>Total Tax</span><b>${Core.money((t.cgst || 0) + (t.sgst || 0) + (t.igst || 0))}</b></div><div class="gst-grand"><span>Grand Total</span><b>${Core.money(t.grandTotal)}</b></div><div class="gst-signatory"><b>For ${Core.esc(org.legalName || org.name)}</b><span>Authorised Signatory</span></div></div></section>
-      </div>`;
-  });
+      <div class="td-doc-toolbar__group">
+        <button class="btn btn-outline btn-sm" id="pq-pdf">Download PDF</button>
+        <button class="btn btn-gold btn-sm" onclick="window.print()">Print A4</button>
+      </div>
+    </div>
+    <div class="td-a4-stage">${window.DocTemplates.renderQuotationHtml(q, cust, org)}</div>`;
+  document.getElementById('pq-edit').onclick = () => Pages.openQuotationDrawer ? Pages.openQuotationDrawer(q.id) : (location.hash = '#/sales/quotations/' + q.id);
+  document.getElementById('pq-pdf').onclick = () => window.DocTemplates.downloadPdf('/sales/quotations/' + q.id + '/pdf', (q.number || 'quotation') + '.pdf');
+  document.getElementById('pq-dup').onclick = async () => {
+    try {
+      const r = await Core.post('/sales/quotations/' + q.id + '/duplicate', {});
+      toast('Duplicated', r.quotation.number + ' created as draft', 'success');
+      location.hash = '#/print/quotation/' + r.quotation.id;
+    } catch (e) { toast('Duplicate failed', e.message, 'error'); }
+  };
+});
 
 Core.route('print/invoice/:id', async p => {
   const d = await Core.get('/sales/invoices/' + p.id);
-  const inv = d.invoice, cust = d.customer, org = d.org;
-  const t = inv.totals;
-  const isInterState = Number(t.igst || 0) > 0;
-  const customerAddress = [cust?.billingAddress?.line1, cust?.billingAddress?.city, cust?.billingAddress?.state, cust?.billingAddress?.pincode].filter(Boolean).join(', ') || '-';
-  const orgAddress = [org.address?.line1, org.address?.city, org.address?.state, org.address?.pincode].filter(Boolean).join(', ') || '-';
-  const eway = inv.gstEwayBill?.ewayBillNo || inv.gstEinvoice?.ewayBillNo || '-';
+  const inv = d.invoice, cust = d.customer || {}, org = d.org || Core.state.org || {};
+  const canEdit = inv.sourceType === 'manual' && !inv.paidAmount && !inv.gstEinvoice?.irn && !['cancelled', 'credited'].includes(inv.status);
+  let copyMode = 'original';
+  const copyLabels = {
+    original: 'ORIGINAL FOR RECIPIENT',
+    duplicate: 'DUPLICATE FOR TRANSPORTER',
+    triplicate: 'TRIPLICATE FOR SUPPLIER'
+  };
   document.getElementById('content').innerHTML = `
-    <div class="no-print" style="max-width:900px;margin:0 auto 14px;display:flex;gap:10px;justify-content:flex-end">
-      <button class="btn btn-outline" onclick="location.hash='#/sales/invoices'">Back</button>
-      <button class="btn btn-gold" onclick="window.print()">Print / Save PDF</button>
+    <div class="td-doc-toolbar no-print">
+      <div class="td-doc-toolbar__group">
+        <button class="btn btn-outline btn-sm" onclick="location.hash='#/sales/invoices'">&larr; Invoices</button>
+        <select id="pi-copy" aria-label="Invoice copy designation">
+          <option value="original">Original for Recipient</option>
+          <option value="duplicate">Duplicate for Transporter</option>
+          <option value="triplicate">Triplicate for Supplier</option>
+        </select>
+        ${canEdit ? '<button class="btn btn-outline btn-sm" id="pi-edit">Edit Invoice</button>' : ''}
+      </div>
+      <div class="td-doc-toolbar__group">
+        <button class="btn btn-outline btn-sm" id="pi-email">Email</button>
+        <button class="btn btn-outline btn-sm" id="pi-wa">WhatsApp</button>
+        <button class="btn btn-outline btn-sm" id="pi-pdf">Download PDF</button>
+        <button class="btn btn-gold btn-sm" onclick="window.print()">Print A4</button>
+      </div>
     </div>
-    <div class="print-doc gst-print">
-      <header class="gst-brand"><img src="${Core.esc(org.logoData || '/assets/tech-defenders-logo.webp')}" alt="${Core.esc(org.name)} logo"><div><b>${Core.esc(org.legalName || org.name)}</b><p>${Core.esc(orgAddress)}</p><p>GSTIN: <strong>${Core.esc(org.gstin || '-')}</strong> &nbsp; PAN: ${Core.esc(org.pan || '-')} &nbsp; Phone: ${Core.esc(org.phone || '-')}</p><p>${org.msmeNo ? `MSME / UDYAM: <strong>${Core.esc(org.msmeNo)}</strong> &nbsp;` : ''}${Core.esc(org.email || '')}</p></div></header>
-      <div class="gst-titlebar"><strong>GSTIN: ${Core.esc(org.gstin || '-')}</strong><h1>TAX INVOICE</h1><strong>ORIGINAL FOR RECIPIENT</strong></div>
-      <section class="gst-party-grid"><div class="gst-recipient"><b>M/S&nbsp; ${Core.esc(cust?.name || '-')}</b><p><strong>Address</strong> ${Core.esc(customerAddress)}</p><p><strong>Phone</strong> ${Core.esc(cust?.phone || '-')}</p><p><strong>GSTIN</strong> ${Core.esc(cust?.gstin || '-')}</p><p><strong>Place of Supply</strong> ${Core.esc(cust?.billingAddress?.state || cust?.stateCode || '-')}</p></div><div class="gst-document"><div><b>Invoice No.</b><span>${Core.esc(inv.number)}</span><b>Invoice Date</b><span>${Core.fmtDate(inv.date)}</span></div><div><b>Challan No.</b><span>${Core.esc(inv.challanNo || '-')}</span><b>Challan Date</b><span>${inv.challanDate ? Core.fmtDate(inv.challanDate) : '-'}</span></div><div><b>E-Way Bill No.</b><span>${Core.esc(eway)}</span><b>Due Date</b><span>${Core.fmtDate(inv.dueDate)}</span></div><div><b>Transport</b><span>${Core.esc(inv.transporter || '-')}</span><b>Transport ID</b><span>${Core.esc(inv.transporterId || '-')}</span></div></div></section>
-      <table class="gst-lines">
-        <thead><tr><th rowspan="2">Sr.<br>No.</th><th rowspan="2">Name of Product / Service</th><th rowspan="2">HSN / SAC</th><th rowspan="2">Qty</th><th rowspan="2">Rate</th><th rowspan="2">Taxable Value</th><th colspan="2">${isInterState ? 'IGST' : 'CGST + SGST'}</th><th rowspan="2">Total</th></tr><tr><th>%</th><th>Amount</th></tr></thead>
-        <tbody>
-          ${inv.lines.map((l, i) => `<tr>
-            <td>${i + 1}</td><td>${Core.esc(l.name)}</td><td>${Core.esc(l.hsn || '-')}</td><td>${l.qty} ${Core.esc(l.uom || '')}</td><td class="num">${Core.money(l.rate)}</td><td class="num">${Core.money(l.taxableValue)}</td><td>${l.gstRate || 0}%</td><td class="num">${Core.money(isInterState ? l.igst : (l.cgst + l.sgst))}</td><td class="num">${Core.money(l.lineTotal)}</td></tr>`).join('')}
-        </tbody>
-        <tfoot><tr><th colspan="3">Total</th><th>${inv.lines.reduce((sum, line) => sum + Number(line.qty || 0), 0)} NOS</th><th></th><th class="num">${Core.money(t.taxable)}</th><th></th><th class="num">${Core.money((t.cgst || 0) + (t.sgst || 0) + (t.igst || 0))}</th><th class="num">${Core.money(t.grandTotal)}</th></tr></tfoot>
-      </table>
-      <section class="gst-bottom"><div class="gst-left"><div class="gst-words"><b>Total in words:</b> ${Core.esc(Pages.amountInWords(t.grandTotal))} Rupees Only</div><div class="gst-terms"><b>Terms and Conditions</b><br>${Core.esc(inv.notes || org.invoiceTerms || `Subject to ${org.address?.state || 'local'} jurisdiction. Goods once sold will not be taken back.`)}</div><div class="gst-customer-sign"><b>Customer Signature</b></div></div><div class="gst-qr">${org.upiQrData ? `<img src="${Core.esc(org.upiQrData)}" alt="UPI payment QR">` : '<div class="qr-placeholder">PAY<br>QR</div>'}<b>${org.upiId ? `UPI: ${Core.esc(org.upiId)}` : 'Scan to pay'}</b><small>${org.upiQrData ? 'Scan using any UPI app' : 'Upload QR in Company Settings'}</small></div><div class="gst-summary"><div><span>Taxable Amount</span><b>${Core.money(t.taxable)}</b></div><div><span>Total Tax</span><b>${Core.money((t.cgst || 0) + (t.sgst || 0) + (t.igst || 0))}</b></div><div class="gst-grand"><span>Total Amount After Tax</span><b>${Core.money(t.grandTotal)}</b></div><div class="gst-signatory"><b>For ${Core.esc(org.legalName || org.name)}</b><span>Authorised Signatory</span></div></div></section>
-      <footer class="gst-bank"><b>Bank:</b> ${Core.esc(org.bankName || 'Add bank details in Company Settings')} &nbsp;&nbsp; <b>A/c No.:</b> ${Core.esc(org.bankAccountNo || '-')} &nbsp;&nbsp; <b>IFSC:</b> ${Core.esc(org.bankIfsc || '-')}</footer>
-    </div>`;
+    <div class="td-a4-stage" id="pi-stage">${window.DocTemplates.renderInvoiceHtml(inv, cust, org, { copyType: copyLabels.original })}</div>`;
+  document.getElementById('pi-copy').onchange = e => {
+    copyMode = e.target.value || 'original';
+    document.getElementById('pi-stage').innerHTML = window.DocTemplates.renderInvoiceHtml(inv, cust, org, { copyType: copyLabels[copyMode] });
+  };
+  if (canEdit) document.getElementById('pi-edit').onclick = () => Pages.editInvoice ? Pages.editInvoice(inv.id) : (location.hash = '#/sales/invoices');
+  document.getElementById('pi-pdf').onclick = () => window.DocTemplates.downloadPdf('/sales/invoices/' + inv.id + '/pdf?copy=' + encodeURIComponent(copyMode), (inv.number || 'invoice') + '.pdf');
+  document.getElementById('pi-email').onclick = () => Pages.emailInvoice ? Pages.emailInvoice({ id: inv.id, number: inv.number, to: cust?.email || '', total: inv.totals?.grandTotal }) : toast('Unavailable', 'Email helper not loaded', 'warning');
+  document.getElementById('pi-wa').onclick = () => Pages.whatsappInvoice ? Pages.whatsappInvoice({ id: inv.id, number: inv.number, to: cust?.phone || '', total: inv.totals?.grandTotal }) : toast('Unavailable', 'WhatsApp helper not loaded', 'warning');
 });
 
-Pages.amountInWords = value => {
-  const n = Math.floor(Number(value) || 0); if (!n) return 'Zero';
-  const one = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
-  const ten = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
-  const words = x => x < 20 ? one[x] : x < 100 ? ten[Math.floor(x/10)] + (x%10 ? ' ' + one[x%10] : '') : x < 1000 ? one[Math.floor(x/100)] + ' Hundred' + (x%100 ? ' ' + words(x%100) : '') : x < 100000 ? words(Math.floor(x/1000)) + ' Thousand' + (x%1000 ? ' ' + words(x%1000) : '') : x < 10000000 ? words(Math.floor(x/100000)) + ' Lakh' + (x%100000 ? ' ' + words(x%100000) : '') : words(Math.floor(x/10000000)) + ' Crore' + (x%10000000 ? ' ' + words(x%10000000) : '');
-  return words(n);
-};
+Pages.amountInWords = value => window.DocTemplates ? window.DocTemplates.amountInWords(value) : String(Math.floor(Number(value) || 0));
 
 Pages.selectAccessUser = id => {
   Pages._accessUserId = id;
@@ -1529,8 +1622,8 @@ Pages.renderAccessModules = () => {
   document.getElementById('access-title').textContent = user.name;
   const protectedTarget = user.role === 'super_admin' || (user.role === 'admin' && Core.state.user.role !== 'super_admin');
   document.getElementById('access-role').textContent = protectedTarget
-    ? Core.roleLabel(user.role) + ' Â· protected by role hierarchy'
-    : Core.roleLabel(user.role) + ' Â· changes apply at the next request';
+    ? Core.roleLabel(user.role) + ' · protected by role hierarchy'
+    : Core.roleLabel(user.role) + ' · changes apply at the next request';
   host.innerHTML = data.modules.map(module => {
     const checked = user.effectiveAccess[module.key] === true;
     const protectSelfAdmin = user.id === Core.state.user.id && module.key === 'admin';

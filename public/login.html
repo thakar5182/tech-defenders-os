@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sign In — Tech Defenders OS</title>
+  <link rel="icon" type="image/webp" href="/assets/tech-defenders-logo.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ground: #fafaf8;
+      --card: #efefed;
+      --card-2: #e2e2df;
+      --white: #ffffff;
+      --ink: #111111;
+      --muted: #5c5c58;
+      --line: rgba(17, 17, 17, 0.08);
+      --line-2: rgba(17, 17, 17, 0.16);
+      --accent: #5be35b;
+      --accent-soft: rgba(91, 227, 91, 0.22);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    body {
+      min-height: 100vh;
+      font-family: 'Urbanist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--ground);
+      color: var(--ink);
+      display: flex;
+      -webkit-font-smoothing: antialiased;
+    }
+    .login-shell {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      width: 100%;
+      min-height: 100vh;
+      padding: 14px;
+      gap: 14px;
+    }
+    .login-brand-panel {
+      background: #111111;
+      color: #f3f3ef;
+      border-radius: 26px;
+      padding: 44px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-brand-panel::after {
+      content: '';
+      position: absolute;
+      width: 460px;
+      height: 460px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(91, 227, 91, 0.16) 0%, transparent 68%);
+      bottom: -160px;
+      right: -120px;
+      pointer-events: none;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 14px; }
+    .brand-lockup img {
+      width: 40px; height: 40px; border-radius: 12px;
+      object-fit: contain; background: #1c1c1b; padding: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+    .brand-sub { font-size: 11px; color: #a8a8a2; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+    .brand-hero { max-width: 460px; margin: 36px 0; }
+    .brand-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 99px;
+      background: rgba(91, 227, 91, 0.16); color: #5be35b;
+      font-size: 12px; font-weight: 600; margin-bottom: 20px;
+    }
+    .brand-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #5be35b; }
+    .brand-hero h1 {
+      font-size: clamp(32px, 3vw, 42px);
+      line-height: 1.08;
+      font-weight: 500;
+      margin: 0 0 16px;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+    .brand-hero p { font-size: 15px; line-height: 1.6; color: #a8a8a2; margin: 0 0 28px; }
+    .brand-pillars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .pillar-item {
+      padding: 14px 16px; border-radius: 16px;
+      background: #1c1c1b; font-size: 13px; color: #a8a8a2;
+    }
+    .pillar-item strong { display: block; color: #f3f3ef; font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+    .brand-footer { font-size: 12px; color: #757570; }
+    .login-form-panel {
+      background: var(--ground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 26px;
+      padding: 36px 34px;
+      animation: cardIn 0.5s var(--ease) both;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .login-header h2 { font-size: 28px; font-weight: 600; color: var(--ink); margin: 0 0 6px; letter-spacing: -0.025em; }
+    .login-header p { font-size: 14px; color: var(--muted); margin: 0 0 24px; line-height: 1.45; }
+    .field-group { margin-bottom: 16px; }
+    .field-group label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .field-input {
+      width: 100%; height: 44px; padding: 0 14px;
+      font-family: inherit; font-size: 14px; font-weight: 500;
+      color: var(--ink); background: var(--white);
+      border: 0; border-radius: 12px;
+      box-shadow: 0 0 0 1px var(--line-2) inset;
+      outline: none; transition: box-shadow 0.2s var(--ease);
+    }
+    .field-input:focus { box-shadow: 0 0 0 1.5px var(--accent) inset, 0 0 0 4px var(--accent-soft); }
+    .field-input.has-toggle { padding-right: 68px; }
+    .toggle-pw-btn {
+      position: absolute; right: 8px;
+      background: transparent; border: 0; color: var(--muted);
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; padding: 6px 10px; border-radius: 99px;
+    }
+    .toggle-pw-btn:hover { background: var(--card); color: var(--ink); }
+    .form-options { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 22px; }
+    .remember-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+    .remember-label input { width: 16px; height: 16px; accent-color: #157915; cursor: pointer; }
+    .signin-btn {
+      width: 100%; height: 46px; border: 0; border-radius: 99px;
+      background: #111111; color: #ffffff;
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: background-color 0.2s var(--ease), transform 0.15s var(--ease);
+    }
+    .signin-btn:hover:not(:disabled) { background: #252525; }
+    .signin-btn:active:not(:disabled) { transform: scale(0.98); }
+    .signin-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .auth-error {
+      display: none; margin-bottom: 16px; padding: 11px 14px; border-radius: 12px;
+      background: rgba(179, 52, 43, 0.12); color: #b3342b; font-size: 13px; font-weight: 600;
+    }
+    .auth-error.visible { display: block; }
+    .security-note {
+      margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line);
+      font-size: 12px; color: var(--muted); text-align: center;
+    }
+    @media (max-width: 900px) {
+      .login-shell { grid-template-columns: 1fr; padding: 10px; }
+      .login-brand-panel { padding: 28px 24px; }
+      .brand-hero { margin: 20px 0 12px; }
+      .brand-pillars { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .login-card { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="login-brand-panel" aria-label="Tech Defenders OS Overview">
+      <div class="brand-lockup">
+        <img src="/assets/tech-defenders-logo.webp" alt="Tech Defenders OS Logo" />
+        <div>
+          <div class="brand-name">Tech Defenders OS</div>
+          <div class="brand-sub">Business Operating System</div>
+        </div>
+      </div>
+
+      <div class="brand-hero">
+        <div class="brand-badge">Enterprise Business Operating System</div>
+        <h1>Unified operations for modern enterprises.</h1>
+        <p>Manage CRM, sales pipelines, GST-compliant finance, inventory, projects, HR, and support from one secure, role-governed workspace.</p>
+        <div class="brand-pillars">
+          <div class="pillar-item"><strong>CRM &amp; Sales</strong>Leads, quotations &amp; orders</div>
+          <div class="pillar-item"><strong>Finance &amp; GST</strong>Invoices, payments &amp; ledgers</div>
+          <div class="pillar-item"><strong>Operations</strong>Inventory, projects &amp; AMC</div>
+          <div class="pillar-item"><strong>Governance</strong>Granular RBAC &amp; audit logs</div>
+        </div>
+      </div>
+
+      <div class="brand-footer">
+        &copy; 2026 Tech Defenders OS. Authorized personnel only.
+      </div>
+    </section>
+
+    <section class="login-form-panel" aria-label="Sign In Form">
+      <div class="login-card">
+        <div class="login-header">
+          <h2>Welcome back</h2>
+          <p>Sign in to your Tech Defenders OS workspace with your assigned credentials.</p>
+        </div>
+
+        <div id="authError" class="auth-error" role="alert" aria-live="polite"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="field-group">
+            <label for="loginEmail">Email address</label>
+            <input
+              id="loginEmail"
+              name="email"
+              type="email"
+              class="field-input"
+              placeholder="name@company.com"
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="loginPassword">Password</label>
+            <div class="input-wrap">
+              <input
+                id="loginPassword"
+                name="password"
+                type="password"
+                class="field-input has-toggle"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" id="togglePasswordBtn" class="toggle-pw-btn" aria-label="Show password">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="form-options">
+            <label class="remember-label">
+              <input type="checkbox" id="rememberMe" name="rememberMe" checked />
+              <span>Remember me</span>
+            </label>
+          </div>
+
+          <button type="submit" id="signInBtn" class="signin-btn">Sign In</button>
+        </form>
+
+        <div class="security-note">
+          Access is provisioned and governed by your Super Administrator.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/auth.js"></script>
+</body>
+</html>

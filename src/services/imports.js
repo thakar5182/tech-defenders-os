@@ -5,7 +5,6 @@ const fs = require('fs');
 const crypto = require('crypto');
 // Maintained SheetJS 0.20.x package; avoids the unpatched legacy `xlsx` npm release.
 const XLSX = require('@e965/xlsx');
-const { PDFParse } = require('pdf-parse');
 const yauzl = require('yauzl');
 const { XMLParser } = require('fast-xml-parser');
 const store = require('../../db/store');
@@ -222,6 +221,12 @@ async function parseFile(name, buffer) {
   if (ext === '.xml') {
     const parsed = new XMLParser({ ignoreAttributes: false, parseTagValue: true, trimValues: true }).parse(buffer.toString('utf8'));
     return [{ sourceName: name, rows: largestObjectArray(parsed) }];
+  }
+  let PDFParse;
+  try {
+    ({ PDFParse } = require('pdf-parse'));
+  } catch (error) {
+    throw new Error('PDF text extraction is unavailable in this environment');
   }
   const parser = new PDFParse({ data: buffer });
   let parsed;

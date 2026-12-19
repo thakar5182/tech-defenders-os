@@ -76,29 +76,8 @@ function variablesFor(org, customer, input = {}) {
 }
 
 function invoicePdf(invoice, customer, org) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 46, info: { Title: `Invoice ${invoice.number}`, Author: org.name || 'Tech Defenders' } });
-    const chunks = [];
-    doc.on('data', chunk => chunks.push(chunk)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
-    doc.fontSize(20).fillColor('#111827').text(org.name || 'Tech Defenders', { align: 'right' });
-    doc.moveDown(0.3).fontSize(10).fillColor('#6b7280').text(org.legalName || '').text(org.gstin ? `GSTIN: ${org.gstin}` : '');
-    doc.moveDown(1).fontSize(24).fillColor('#b38728').text('TAX INVOICE');
-    doc.fontSize(11).fillColor('#111827').text(`Invoice: ${invoice.number}`).text(`Date: ${invoice.date || '-'}`).text(`Due: ${invoice.dueDate || '-'}`);
-    doc.moveDown().fontSize(12).text(`Bill to: ${customer?.name || 'Customer'}`).fontSize(10).text(customer?.gstin ? `GSTIN: ${customer.gstin}` : '').text(customer?.email || '').text(customer?.phone || '');
-    doc.moveDown();
-    const startY = doc.y;
-    doc.fontSize(10).fillColor('#ffffff').rect(46, startY, 503, 24).fill('#111827');
-    doc.fillColor('#ffffff').text('Description', 56, startY + 7).text('Qty', 330, startY + 7).text('Rate', 385, startY + 7).text('Amount', 470, startY + 7);
-    let y = startY + 32;
-    for (const line of (invoice.lines || []).slice(0, 50)) {
-      doc.fillColor('#111827').text(clean(line.name, 60), 56, y, { width: 250 }).text(String(line.qty || 0), 330, y).text(String(line.rate || 0), 385, y).text(String(line.lineTotal || 0), 470, y);
-      y += 22; if (y > 720) { doc.addPage(); y = 60; }
-    }
-    doc.moveTo(330, y + 8).lineTo(549, y + 8).strokeColor('#d1d5db').stroke();
-    doc.fontSize(12).fillColor('#111827').text(`Grand Total: INR ${Number(invoice.totals?.grandTotal || 0).toFixed(2)}`, 330, y + 18, { width: 219, align: 'right' });
-    doc.moveDown(4).fontSize(9).fillColor('#6b7280').text('Generated securely by Tech Defenders OS.');
-    doc.end();
-  });
+  const { generateInvoicePdf } = require('./pdf-documents');
+  return generateInvoicePdf(invoice, customer, org);
 }
 
 function queueEmail(org, actor, input) {

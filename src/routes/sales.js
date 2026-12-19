@@ -12,6 +12,8 @@ const store = require('../../db/store');
 const { requireAuth, requirePerm } = require('../middleware');
 const { r2, nextNumber, computeDoc, audit, notify, postStock, stockBalance } = require('../util');
 const { assertOpen } = require('../services/finance-periods');
+const { generateQuotationPdf, generateInvoicePdf } = require('../services/pdf-documents');
+const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 const router = express.Router();
 router.use(requireAuth);
@@ -69,9 +71,10 @@ function postInvoiceJournal(inv, user) {
   const gstOut = store.findOne('accounts', a => a.orgId === inv.orgId && a.code === '2100');
   if (!ar || !income) return;
   const t = inv.totals;
+  const incomeCredit = r2((t.taxable || 0) + (t.otherCharges || 0) + (t.roundOff || 0));
   const lines = [
     { accountId: ar.id, debit: t.grandTotal, credit: 0 },
-    { accountId: income.id, debit: 0, credit: t.taxable }
+    { accountId: income.id, debit: 0, credit: incomeCredit }
   ];
   if (gstOut && (t.cgst + t.sgst + t.igst) > 0) {
     lines.push({ accountId: gstOut.id, debit: 0, credit: r2(t.cgst + t.sgst + t.igst) });
@@ -135,44 +138,99 @@ router.get('/quotations/:id', requirePerm('sales', 'view'), (req, res) => {
 router.patch('/quotations/:id', requirePerm('sales', 'edit'), (req, res) => {
   const q = store.findOne('quotations', x => x.id === req.params.id && x.orgId === req.org.id);
   if (!q) return res.status(404).json({ error: 'Quotation not found' });
-  
+
   const b = req.body || {};
   const patch = {};
   if (b.customerId) patch.customerId = b.customerId;
   if (b.date) patch.date = b.date;
   if (b.validUntil !== undefined) patch.validUntil = b.validUntil;
-  if (b.lines) {
-     const customer = store.byId('customers', patch.customerId || q.customerId);
-     patch.lines = b.lines;
-     const doc = computeDoc(b.lines, req.org.stateCode, customer?.stateCode);
-     patch.totals = doc.totals;
+  if (b.placeOfSupply !== undefined) patch.placeOfSupply = String(b.placeOfSupply || '').trim().slice(0, 4);
+  for (const field of ['referenceNo', 'preparedBy', 'scopeOfWork', 'milestones', 'deliveryTimeline', 'paymentTerms', 'warrantyTerms', 'exclusions', 'terms', 'notes']) {
+    if (b[field] !== undefined) patch[field] = String(b[field] || '').trim().slice(0, 2000);
   }
-  if (b.notes !== undefined) patch.notes = b.notes;
+  if (b.otherCharges !== undefined) patch.otherCharges = r2(Math.max(0, Number(b.otherCharges) || 0));
+  if (b.applyRoundOff !== undefined) patch.applyRoundOff = Boolean(b.applyRoundOff);
+
+  if (b.lines) {
+    const customer = store.byId('customers', patch.customerId || q.customerId);
+    const enriched = enrichLines(b.lines, req.org.id);
+    if (enriched.error) return res.status(400).json({ error: enriched.error });
+    if (!enriched.lines.length) return res.status(400).json({ error: 'At least one line item is required' });
+    const pos = patch.placeOfSupply || q.placeOfSupply || customer?.stateCode;
+    const doc = computeDoc(enriched.lines, req.org.stateCode, pos, {
+      otherCharges: patch.otherCharges !== undefined ? patch.otherCharges : (q.otherCharges || 0),
+      applyRoundOff: patch.applyRoundOff !== undefined ? patch.applyRoundOff : Boolean(q.applyRoundOff)
+    });
+    patch.lines = doc.lines;
+    patch.totals = doc.totals;
+  }
 
   const updated = store.update('quotations', q.id, patch);
   audit(req.org.id, req.user.id, 'update', 'quotation', q.id, patch);
   res.json({ quotation: updated });
 });
 
-/* ================= SALES DOCUMENTS ================= */
-const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+router.post('/quotations/:id/duplicate', requirePerm('sales', 'create'), (req, res) => {
+  const q = store.findOne('quotations', x => x.id === req.params.id && x.orgId === req.org.id);
+  if (!q) return res.status(404).json({ error: 'Quotation not found' });
+  const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = q;
+  const copy = store.insert('quotations', {
+    ...rest,
+    number: nextNumber(req.org.id, 'quotation'),
+    date: new Date().toISOString().slice(0, 10),
+    status: 'draft',
+    convertedToId: null
+  });
+  audit(req.org.id, req.user.id, 'duplicate', 'quotation', copy.id, { fromId: q.id, number: copy.number });
+  res.json({ quotation: copy });
+});
+
+router.get('/quotations/:id/pdf', requirePerm('sales', 'view'), asyncRoute(async (req, res) => {
+  const q = store.findOne('quotations', x => x.id === req.params.id && x.orgId === req.org.id);
+  if (!q) return res.status(404).json({ error: 'Quotation not found' });
+  const customer = store.byId('customers', q.customerId) || {};
+  const buf = await generateQuotationPdf(q, customer, req.org);
+  const safeName = String(q.number || 'quotation').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const disp = req.query.preview === '1' ? 'inline' : 'attachment';
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `${disp}; filename="${safeName}.pdf"`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(buf);
+}));
+
+/* ================= SALES DOCUMENTS (legacy quotation attachments) =================
+ * Hardened: entity must exist in this organization, file type is verified by
+ * extension + signature (never the client MIME alone), downloads use safe
+ * headers. New uploads should prefer the universal /api/attachments system;
+ * this endpoint remains for backward compatibility with the quotation editor. */
 const fileStorage = require('../services/file-storage');
+const attachmentService = require('../services/attachment-service');
+const SALES_DOC_ENTITIES = { quotation: 'quotations', salesOrder: 'salesOrders', sales_order: 'salesOrders', invoice: 'invoices', receipt: 'receipts', creditNote: 'creditNotes' };
 
 router.post('/documents', requirePerm('sales', 'edit'), asyncRoute(async (req, res) => {
   const b = req.body || {};
-  if (!b.entityType || !b.entityId || !b.title || !b.contentData) return res.status(400).json({ error: 'Missing required fields' });
-  
-  const match = b.contentData.match(/^data:(.*?);base64,(.*)$/);
-  if (!match) return res.status(400).json({ error: 'Invalid file format' });
-  const mimeType = match[1];
-  const buffer = Buffer.from(match[2], 'base64');
-  if (buffer.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'File too large' });
-
-  const stored = await fileStorage.put({ orgId: req.org.id, filename: b.title, mimeType, buffer });
+  const entityType = String(b.entityType || '').trim();
+  const entityId = String(b.entityId || '').trim();
+  const title = String(b.title || '').trim().slice(0, 180);
+  if (!entityType || !entityId || !title || !b.contentData) return res.status(400).json({ error: 'Missing required fields' });
+  const collection = SALES_DOC_ENTITIES[entityType];
+  if (!collection) return res.status(400).json({ error: 'Unsupported document entity type' });
+  const record = store.findOne(collection, row => row.id === entityId && row.orgId === req.org.id);
+  if (!record) return res.status(404).json({ error: 'Related record not found' });
+  let checked;
+  try {
+    checked = attachmentService.validateDataUrl(b.contentData, title, { extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'ppt', 'pptx'] });
+  } catch (error) {
+    return res.status(error.status || 400).json({ error: error.message });
+  }
+  if (checked.buffer.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'File must be smaller than 2 MB' });
+  const stored = await fileStorage.put({ orgId: req.org.id, filename: checked.safeName, mimeType: checked.mimeType, buffer: checked.buffer });
   const doc = store.insert('salesDocuments', {
-    orgId: req.org.id, entityType: b.entityType, entityId: b.entityId,
-    title: b.title, mimeType, storageKey: stored.storageKey
+    orgId: req.org.id, entityType, entityId,
+    title: checked.safeName, mimeType: checked.mimeType, ext: checked.ext, sizeBytes: stored.sizeBytes, sha256: stored.sha256,
+    storageKey: stored.storageKey, uploadedBy: req.user.id
   });
+  audit(req.org.id, req.user.id, 'upload', 'sales_document', doc.id, { entityType, entityId, filename: doc.title });
   res.json({ document: doc });
 }));
 
@@ -181,15 +239,25 @@ router.delete('/documents/:id', requirePerm('sales', 'edit'), asyncRoute(async (
   if (!doc) return res.status(404).json({ error: 'Document not found' });
   if (doc.storageKey) await fileStorage.remove(doc.storageKey, req.org.id);
   store.remove('salesDocuments', doc.id);
+  audit(req.org.id, req.user.id, 'delete', 'sales_document', doc.id, { entityType: doc.entityType, entityId: doc.entityId });
   res.json({ message: 'Deleted' });
 }));
 
 router.get('/documents/:id/download', requirePerm('sales', 'view'), asyncRoute(async (req, res) => {
   const doc = store.findOne('salesDocuments', d => d.id === req.params.id && d.orgId === req.org.id);
   if (!doc) return res.status(404).json({ error: 'Document not found' });
-  const stored = await fileStorage.get(doc.storageKey, req.org.id);
+  const collection = SALES_DOC_ENTITIES[doc.entityType];
+  if (collection && !store.findOne(collection, row => row.id === doc.entityId && row.orgId === req.org.id)) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+  const stored = doc.storageKey ? await fileStorage.get(doc.storageKey, req.org.id) : null;
+  if (!stored || !stored.buffer) return res.status(404).json({ error: 'Document file is unavailable' });
+  const inline = ['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(doc.ext || String(doc.title).split('.').pop().toLowerCase());
   res.setHeader('Content-Type', doc.mimeType);
-  res.setHeader('Content-Disposition', `inline; filename="${doc.title}"`);
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${String(doc.title).replace(/"/g, '')}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', 'sandbox');
+  res.setHeader('Cache-Control', 'private, no-store');
   res.send(stored.buffer);
 }));
 
@@ -208,13 +276,26 @@ router.post('/quotations', requirePerm('sales', 'create'), (req, res) => {
   if (enriched.error) return res.status(400).json({ error: enriched.error });
   const lines = enriched.lines;
   if (!lines.length) return res.status(400).json({ error: 'At least one line item is required' });
-  const doc = computeDoc(lines, req.org.stateCode, customer.stateCode);
+  const placeOfSupply = String(b.placeOfSupply || customer.stateCode || '').trim().slice(0, 4);
+  const otherCharges = r2(Math.max(0, Number(b.otherCharges) || 0));
+  const applyRoundOff = Boolean(b.applyRoundOff);
+  const doc = computeDoc(lines, req.org.stateCode, placeOfSupply, { otherCharges, applyRoundOff });
   const quotation = store.insert('quotations', {
     orgId: req.org.id, number: nextNumber(req.org.id, 'quotation'),
     customerId: customer.id, date: b.date || new Date().toISOString().slice(0, 10),
-    validUntil: b.validUntil || null, placeOfSupply: customer.stateCode,
+    validUntil: b.validUntil || null, placeOfSupply,
+    referenceNo: String(b.referenceNo || '').trim().slice(0, 120),
+    preparedBy: String(b.preparedBy || req.user.name || '').trim().slice(0, 120),
+    scopeOfWork: String(b.scopeOfWork || '').trim().slice(0, 2000),
+    milestones: String(b.milestones || '').trim().slice(0, 2000),
+    deliveryTimeline: String(b.deliveryTimeline || '').trim().slice(0, 400),
+    paymentTerms: String(b.paymentTerms || '').trim().slice(0, 600),
+    warrantyTerms: String(b.warrantyTerms || '').trim().slice(0, 600),
+    exclusions: String(b.exclusions || '').trim().slice(0, 2000),
+    terms: String(b.terms || '').trim().slice(0, 2000),
+    otherCharges, applyRoundOff,
     status: 'draft', lines: doc.lines, totals: doc.totals,
-    notes: b.notes || '', convertedToId: null
+    notes: String(b.notes || '').trim().slice(0, 2000), convertedToId: null
   });
   audit(req.org.id, req.user.id, 'create', 'quotation', quotation.id, { number: quotation.number });
   res.json({ quotation });
@@ -467,7 +548,9 @@ router.post('/invoices', requirePerm('sales', 'create'), (req, res) => {
   const shippingAddress = addressFor(b.shippingAddressId);
   if (b.billingAddressId && !billingAddress) return res.status(400).json({ error: 'Choose a valid customer billing address' });
   if (b.shippingAddressId && !shippingAddress) return res.status(400).json({ error: 'Choose a valid customer delivery address' });
-  const doc = computeDoc(enriched.lines, req.org.stateCode, placeOfSupply);
+  const otherCharges = r2(Math.max(0, Number(b.otherCharges) || 0));
+  const applyRoundOff = Boolean(b.applyRoundOff);
+  const doc = computeDoc(enriched.lines, req.org.stateCode, placeOfSupply, { otherCharges, applyRoundOff });
   /* Do not silently extend credit.  The UI must show the warning and send an
      explicit acknowledgement before the document is created. */
   const existingInvoices = store.find('invoices', inv => inv.orgId === req.org.id && inv.customerId === customer.id && !['cancelled', 'credited'].includes(inv.status));
@@ -497,6 +580,16 @@ router.post('/invoices', requirePerm('sales', 'create'), (req, res) => {
     sourceType: 'manual',
     sourceId: null,
     notes: String(b.notes || '').trim().slice(0, 2000),
+    reverseCharge: Boolean(b.reverseCharge),
+    customerPo: String(b.customerPo || '').trim().slice(0, 100),
+    poDate: b.poDate ? String(b.poDate).slice(0, 10) : '',
+    challanNo: String(b.challanNo || '').trim().slice(0, 100),
+    challanDate: b.challanDate ? String(b.challanDate).slice(0, 10) : '',
+    transporter: String(b.transporter || '').trim().slice(0, 120),
+    vehicleNo: String(b.vehicleNo || '').trim().slice(0, 40),
+    supplyType: String(b.supplyType || 'B2B').trim().slice(0, 24),
+    otherCharges,
+    applyRoundOff,
     warehouseId: requestedWarehouse ? requestedWarehouse.id : null
     ,billingAddressId: billingAddress?.id || null
     ,shippingAddressId: shippingAddress?.id || null
@@ -526,6 +619,7 @@ router.post('/invoices', requirePerm('sales', 'create'), (req, res) => {
   postInvoiceJournal(invoice, req.user);
   createAmcFromInvoice(invoice, req.user);
   audit(req.org.id, req.user.id, 'create', 'invoice', invoice.id, { number: invoice.number, sourceType: 'manual' });
+  notify(req.org.id, { title: 'Invoice generated', body: `${invoice.number} for ${customer.name} · ${invoice.totals.grandTotal}`, type: 'success', category: 'invoiceGenerated', link: '#/sales/invoices', dedupeKey: `invoice-generated:${invoice.id}` });
   res.json({ invoice });
 });
 
@@ -557,6 +651,25 @@ router.get('/invoices/:id', requirePerm('sales', 'view'), (req, res) => {
   });
 });
 
+router.get('/invoices/:id/pdf', requirePerm('sales', 'view'), asyncRoute(async (req, res) => {
+  const inv = store.findOne('invoices', i => i.id === req.params.id && i.orgId === req.org.id);
+  if (!inv) return res.status(404).json({ error: 'Invoice not found' });
+  const customer = store.byId('customers', inv.customerId) || {};
+  const copyMap = {
+    original: 'ORIGINAL FOR RECIPIENT',
+    duplicate: 'DUPLICATE FOR TRANSPORTER',
+    triplicate: 'TRIPLICATE FOR SUPPLIER'
+  };
+  const copyType = copyMap[String(req.query.copy || 'original').toLowerCase()] || 'ORIGINAL FOR RECIPIENT';
+  const buf = await generateInvoicePdf(inv, customer, req.org, { copyType });
+  const safeName = String(inv.number || 'invoice').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const disp = req.query.preview === '1' ? 'inline' : 'attachment';
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `${disp}; filename="${safeName}.pdf"`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(buf);
+}));
+
 /* A GST invoice may be corrected only before payment, IRN generation or any
    stock-linked workflow.  After that, a credit note is the compliant path. */
 router.patch('/invoices/:id', requirePerm('sales', 'edit'), (req, res) => {
@@ -573,8 +686,22 @@ router.patch('/invoices/:id', requirePerm('sales', 'edit'), (req, res) => {
   if (enriched.error || !enriched.lines.length) return res.status(400).json({ error: enriched.error || 'At least one line item is required' });
   if (enriched.lines.some(line => line.productId)) return res.status(409).json({ error: 'Product-linked invoices cannot be edited because stock has already been posted.' });
   const placeOfSupply = String(req.body.placeOfSupply || customer.stateCode || '').trim().slice(0, 4);
-  const doc = computeDoc(enriched.lines, req.org.stateCode, placeOfSupply);
-  const updated = store.update('invoices', inv.id, { customerId: customer.id, date, dueDate, placeOfSupply, lines: doc.lines, totals: doc.totals, notes: String(req.body.notes || '').trim().slice(0, 2000) });
+  const otherCharges = req.body.otherCharges !== undefined ? r2(Math.max(0, Number(req.body.otherCharges) || 0)) : (inv.otherCharges || 0);
+  const applyRoundOff = req.body.applyRoundOff !== undefined ? Boolean(req.body.applyRoundOff) : Boolean(inv.applyRoundOff);
+  const doc = computeDoc(enriched.lines, req.org.stateCode, placeOfSupply, { otherCharges, applyRoundOff });
+  const updated = store.update('invoices', inv.id, {
+    customerId: customer.id, date, dueDate, placeOfSupply, lines: doc.lines, totals: doc.totals,
+    otherCharges, applyRoundOff,
+    reverseCharge: req.body.reverseCharge !== undefined ? Boolean(req.body.reverseCharge) : Boolean(inv.reverseCharge),
+    customerPo: req.body.customerPo !== undefined ? String(req.body.customerPo || '').trim().slice(0, 100) : (inv.customerPo || ''),
+    poDate: req.body.poDate !== undefined ? String(req.body.poDate || '').slice(0, 10) : (inv.poDate || ''),
+    challanNo: req.body.challanNo !== undefined ? String(req.body.challanNo || '').trim().slice(0, 100) : (inv.challanNo || ''),
+    challanDate: req.body.challanDate !== undefined ? String(req.body.challanDate || '').slice(0, 10) : (inv.challanDate || ''),
+    transporter: req.body.transporter !== undefined ? String(req.body.transporter || '').trim().slice(0, 120) : (inv.transporter || ''),
+    vehicleNo: req.body.vehicleNo !== undefined ? String(req.body.vehicleNo || '').trim().slice(0, 40) : (inv.vehicleNo || ''),
+    supplyType: req.body.supplyType !== undefined ? String(req.body.supplyType || 'B2B').trim().slice(0, 24) : (inv.supplyType || 'B2B'),
+    notes: String(req.body.notes || '').trim().slice(0, 2000)
+  });
   const journal = store.findOne('journals', j => j.orgId === req.org.id && j.refType === 'invoice' && j.refId === inv.id);
   if (journal) store.remove('journals', journal.id);
   postInvoiceJournal(updated, req.user);
@@ -780,6 +907,7 @@ router.post('/receipts', requirePerm('sales', 'edit'), (req, res) => {
   });
   postReceiptJournal(rcp, req.user);
   audit(req.org.id, req.user.id, 'create', 'receipt', rcp.id, { number: rcp.number, amount: allocated });
+  notify(req.org.id, { title: 'Payment received', body: `${rcp.number} · ${rcp.amount} from ${customer.name}`, type: 'success', category: 'paymentReceived', link: '#/sales/receipts', dedupeKey: `payment-received:${rcp.id}` });
   res.json({ receipt: rcp });
 });
 

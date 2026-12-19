@@ -42,7 +42,17 @@ function calculatePay(employee, components, policy, context = {}) {
 }
 
 /* Attendance & shifts */
-router.get('/attendance', requirePerm('hr', 'view'), (req, res) => res.json({ attendance: store.find('attendanceRecords', row => row.orgId === req.org.id).sort((a,b) => String(b.workDate).localeCompare(String(a.workDate))).slice(0,500) }));
+router.get('/attendance', requirePerm('hr', 'view'), (req, res) => {
+  const attendance = store.find('attendanceRecords', row => row.orgId === req.org.id)
+    .sort((a, b) => String(b.workDate).localeCompare(String(a.workDate)))
+    .slice(0, 500)
+    .map(row => {
+      const emp = store.byId('employees', row.employeeId) || store.findOne('employees', e => e.orgId === req.org.id && e.userId === row.userId);
+      const user = row.userId ? store.byId('users', row.userId) : null;
+      return { ...row, employeeName: (emp && emp.name) || (user && user.name) || row.employeeId };
+    });
+  res.json({ attendance });
+});
 router.post('/attendance/clock-in', requirePerm('hr', 'create'), (req, res) => {
   const b = req.body || {}, employeeId = clean(b.employeeId, 80) || req.user.employeeId || req.user.id, workDate = dateOnly(b.workDate);
   const existing = store.findOne('attendanceRecords', row => row.orgId === req.org.id && row.employeeId === employeeId && row.workDate === workDate);

@@ -25,6 +25,10 @@ router.get('/boms', requirePerm('manufacturing', 'view'), (req, res) => {
     .map(b => ({
       ...b,
       outputName: (store.byId('products', b.outputProductId) || {}).name || '?',
+      lines: (b.lines || []).map(l => ({
+        ...l,
+        productName: (store.byId('products', l.productId) || {}).name || '?'
+      })),
       materialCost: r2((b.lines || []).reduce((s, l) => {
         const p = store.byId('products', l.productId);
         return s + (p ? p.purchasePrice * l.qty * (1 + (l.scrapPct || 0) / 100) : 0);

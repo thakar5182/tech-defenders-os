@@ -1,61 +1,91 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tech Defenders OS v4.2</title>
-<link rel="stylesheet" href="/css/styles.css">
+<title>Tech Defenders OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/css/mercio-design-system.css">
+<link rel="stylesheet" href="/css/whatsapp.css">
+<script>(function(){try{var t=localStorage.getItem('td_theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <link rel="icon" type="image/webp" href="/assets/tech-defenders-logo.webp">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0b0b09">
+<meta name="theme-color" content="#fafaf8">
 </head>
 <body>
 
-<div class="app-shell" id="app-shell">
+<div class="app" id="app-shell">
 
-  <!-- ================= SIDEBAR ================= -->
-  <aside class="sidebar dark-scroll" id="sidebar"></aside>
+  <!-- ================= LEFT RAIL ================= -->
+  <aside class="rail" id="sidebar" aria-label="Module navigation"></aside>
   <button class="nav-overlay" id="nav-overlay" aria-label="Close navigation"></button>
 
-  <!-- ================= MAIN ================= -->
+  <!-- ================= MAIN COLUMN ================= -->
   <div class="main-col">
 
-    <header class="topbar">
-      <button class="icon-btn" id="btn-collapse" title="Toggle sidebar (Ctrl+B)">&#9776;</button>
-      <div class="global-search">
-        <span class="gs-ico">&#9906;</span>
-        <input id="global-search" placeholder="Search customers, products, invoices, tickets...  (Ctrl+K)" autocomplete="off">
-        <div id="search-pop" class="search-pop hidden"></div>
+    <header class="top">
+      <div class="top__left">
+        <button class="top__mobile-menu" id="btn-mobile-menu" type="button" title="Open navigation" aria-label="Open navigation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <button class="top-circle mobile-search-btn" id="btn-mobile-search" type="button" title="Search" aria-label="Search workspace">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        </button>
+        <div class="global-search" role="search">
+          <span class="gs-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>
+          <input id="global-search" placeholder="Search deals, people, invoices..." autocomplete="off" aria-label="Global search">
+          <kbd class="gs-kbd">&#8984;K</kbd>
+          <div id="search-pop" class="search-pop hidden"></div>
+        </div>
       </div>
-      <div class="topbar-right">
-        <button class="org-chip" id="org-chip" type="button">&nbsp;</button>
-        <button class="icon-btn" id="btn-quickcreate" title="Quick create">+</button>
+
+      <div class="top__right">
+        <button class="org-chip" id="org-chip" type="button">Workspace</button>
+        <button class="top-circle" id="btn-quickcreate" type="button" title="Quick create" aria-label="Quick create">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
         <div class="notif-wrap">
-          <button class="icon-btn" id="btn-notif" title="Notifications">&#128276;<span class="notif-dot hidden" id="notif-dot"></span></button>
+          <button class="top-pill" id="btn-notif" type="button" title="Notifications" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="top-pill-label">Notifications</span>
+            <span class="notif-count-badge is-zero" id="notif-dot">0</span>
+          </button>
           <div class="dropdown hidden" id="notif-dd"></div>
         </div>
+        <button class="top-circle" id="btn-theme" type="button" title="Switch theme" aria-label="Toggle light or dark theme">
+          <svg id="theme-ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="theme-ico-moon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
         <div class="user-wrap">
-          <button class="icon-btn" id="btn-user" title="Account"><span class="avatar" style="width:28px;height:28px;font-size:11px" id="user-avatar">?</span></button>
-          <div class="dropdown hidden" id="user-dd" style="width:230px"></div>
+          <button class="user-pill" id="btn-user" type="button" title="Account" aria-label="Account menu">
+            <span class="avatar" id="user-avatar">?</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="dropdown hidden" id="user-dd" style="width:240px"></div>
         </div>
       </div>
     </header>
 
-    <main class="content" id="content">
-      <div class="skel" style="width:40%"></div>
-      <div class="skel" style="width:90%"></div>
-      <div class="skel" style="width:75%"></div>
-      <div class="skel" style="width:85%"></div>
-    </main>
+    <div class="scroll" id="app-scroll">
+      <main class="content" id="content">
+
+      </main>
+    </div>
+
   </div>
 </div>
 
 <div id="toast-host" class="toast-host"></div>
+<div id="drawer-host"></div>
 <div id="modal-host"></div>
 
+<script src="/js/mercio-motion.js"></script>
 <script src="/js/core.js"></script>
 <script src="/js/pages-core.js"></script>
 <script src="/js/customer-tools.js"></script>
+<script src="/js/doc-templates.js"></script>
 <script src="/js/pages-commerce.js"></script>
 <script src="/js/pages-ops.js"></script>
 <script src="/js/pages-advanced.js"></script>
@@ -76,6 +106,38 @@
 <script src="/js/pages-backups.js"></script>
 <script src="/js/pages-p0.js"></script>
 <script src="/js/pages-release4.js"></script>
-<script>Core.boot();if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));</script>
+<script src="/js/attachments.js"></script>
+<script src="/js/pages-documents.js"></script>
+<script src="/js/pages-whatsapp.js"></script>
+<script>
+Core.boot();
+(function(){
+  var btn = document.getElementById('btn-theme');
+  var sun = document.getElementById('theme-ico-sun');
+  var moon = document.getElementById('theme-ico-moon');
+  function syncIcons(theme) {
+    if (!sun || !moon) return;
+    var isDark = theme === 'dark';
+    sun.classList.toggle('hidden', isDark);
+    moon.classList.toggle('hidden', !isDark);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#0d0d0c' : '#fafaf8');
+  }
+  syncIcons(document.documentElement.getAttribute('data-theme') || 'light');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      var apply = function () {
+        document.documentElement.setAttribute('data-theme', next);
+        syncIcons(next);
+        try { localStorage.setItem('td_theme', next); } catch (e) {}
+      };
+      if (window.MercioMotion) window.MercioMotion.animateThemeSwitch(btn, apply);
+      else apply();
+    });
+  }
+})();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
+</script>
 </body>
 </html>

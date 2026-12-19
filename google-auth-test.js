@@ -45,19 +45,18 @@ function request(port, method, route, body) {
   try {
     let response = await request(port, 'GET', '/api/auth/google/config');
     assert.strictEqual(response.status, 200);
-    assert.strictEqual(response.json.enabled, true);
+    assert.strictEqual(response.json.enabled, false);
+    console.log('  PASS  Google sign-in config reports disabled');
 
     response = await request(port, 'POST', '/api/auth/google', { credential: 'existing-user' });
-    assert.strictEqual(response.status, 200);
-    assert.strictEqual(response.json.user.role, 'admin');
-    assert.ok(response.headers['set-cookie']);
-    console.log('  PASS  verified Google email links to an existing active account');
+    assert.strictEqual(response.status, 403);
+    assert.ok(!response.headers['set-cookie']);
+    console.log('  PASS  Google sign-in is rejected for existing accounts and issues no session');
 
     response = await request(port, 'POST', '/api/auth/google', { credential: 'new-user' });
-    assert.strictEqual(response.status, 200);
-    assert.strictEqual(response.json.user.role, 'admin');
-    assert.notStrictEqual(response.json.user.role, 'super_admin');
-    console.log('  PASS  Google auto-signup creates only a normal organization admin');
+    assert.strictEqual(response.status, 403);
+    assert.ok(!response.headers['set-cookie']);
+    console.log('  PASS  Google sign-in never auto-creates accounts or workspaces');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

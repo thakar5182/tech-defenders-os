@@ -1,0 +1,573 @@
+/* ==========================================================================
+   MERCIO-INSPIRED DESIGN SYSTEM FOR TECH DEFENDERS OS
+   Visual Source of Truth: https://demo.codeandchill.store/mercio/
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap');
+
+:root,
+[data-theme="light"] {
+  /* Mercio Core Surfaces */
+  --ground: #fafaf8;
+  --card: #efefed;
+  --card-2: #e2e2df;
+  --card-3: rgba(17, 17, 17, 0.06);
+  --card-glass: rgba(239, 239, 237, 0.72);
+  --white: #ffffff;
+
+  /* Mercio Ink & Borders */
+  --ink: #111111;
+  --ink-2: #3a3a37;
+  --muted: #5c5c58;
+  --line: rgba(17, 17, 17, 0.08);
+  --line-2: rgba(17, 17, 17, 0.16);
+
+  /* Mercio Accents */
+  --accent: #5be35b;
+  --accent-hi: #38dd38;
+  --accent-soft: rgba(91, 227, 91, 0.2);
+  --accent-ink: #111111;
+  --accent-text: #157915;
+  --accent2: #111111;
+  --accent2-hi: #252525;
+
+  /* Mercio Chart / Status Pastels */
+  --h0: oklch(88% .045 150);
+  --h1: oklch(88% .045 230);
+  --h2: oklch(90% .06 95);
+  --h3: oklch(88% .045 45);
+  --h4: oklch(88% .045 195);
+  --h5: oklch(88% .035 70);
+
+  /* Mercio Layout & Motion */
+  --rail-w: 88px;
+  --rail-open: 244px;
+  --rail-btn: 52px;
+  --rail-ico: 24px;
+  --rail-pad: 18px;
+  --top-h: 84px;
+  --maxw: 1500px;
+  --side: 26px;
+  --gap: 14px;
+  --pad: 20px;
+  --row-h: 46px;
+  --radius: 22px;
+  --radius-sm: 11px;
+  --radius-pill: 99px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+
+  /* Mercio Shadows */
+  --shadow: none;
+  --shadow-elev: 0 2px 8px rgba(17, 17, 17, 0.07), 0 34px 70px -26px rgba(17, 17, 17, 0.30);
+
+  /* Typography */
+  --font: 'Urbanist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'Urbanist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Bridge to existing Tech Defenders OS variables */
+  --canvas: var(--ground);
+  --bg: var(--ground);
+  --surface: var(--card);
+  --surface-2: var(--card-2);
+  --surface-3: var(--card-3);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-muted: var(--muted);
+  --border: var(--line);
+  --border-strong: var(--line-2);
+  --gold: var(--accent);
+  --gold-strong: var(--accent-hi);
+  --primary: var(--accent2);
+  --primary-hover: var(--accent2-hi);
+}
+
+[data-theme="dark"] {
+  --ground: #0d0d0c;
+  --card: #1c1c1b;
+  --card-2: #2a2a28;
+  --card-3: rgba(243, 243, 239, 0.07);
+  --card-glass: rgba(28, 28, 27, 0.72);
+  --white: #2e2e2c;
+
+  --ink: #f3f3ef;
+  --ink-2: #cfcfc9;
+  --muted: #a8a8a2;
+  --line: rgba(243, 243, 239, 0.09);
+  --line-2: rgba(243, 243, 239, 0.18);
+
+  --accent: #5be35b;
+  --accent-hi: #38dd38;
+  --accent-soft: rgba(91, 227, 91, 0.18);
+  --accent-ink: #111111;
+  --accent-text: #5be35b;
+  --accent2: #f3f3ef;
+  --accent2-hi: #e2e2d8;
+
+  --shadow: none;
+  --shadow-elev: 0 2px 8px rgba(0, 0, 0, 0.40), 0 40px 80px -28px rgba(0, 0, 0, 0.90);
+
+  --canvas: var(--ground);
+  --bg: var(--ground);
+  --surface: var(--card);
+  --surface-2: var(--card-2);
+  --surface-3: var(--card-3);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-muted: var(--muted);
+  --border: var(--line);
+  --border-strong: var(--line-2);
+  --gold: var(--accent);
+  --gold-strong: var(--accent-hi);
+  --primary: var(--accent2);
+  --primary-hover: var(--accent2-hi);
+}
+
+/* Base & Typography */
+html, body {
+  background-color: var(--ground) !important;
+  color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+h1, .page-title {
+  font-family: var(--font-head) !important;
+  font-size: clamp(28px, 2.6vw, 40px) !important;
+  font-weight: 500 !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--ink) !important;
+}
+
+h2, .card-title {
+  font-family: var(--font-head) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.005em !important;
+  color: var(--ink) !important;
+}
+
+/* ==========================================================================
+   APP SHELL, SIDEBAR & TOPBAR
+   ========================================================================== */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--ground) !important;
+}
+
+.sidebar {
+  width: var(--rail-open) !important;
+  background: var(--ground) !important;
+  border-right: none !important;
+  padding: 18px 14px 22px !important;
+  transition: width 0.26s var(--ease), padding 0.26s var(--ease), background-color 0.2s var(--ease) !important;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.sidebar::-webkit-scrollbar { display: none; }
+
+.sidebar-brand,
+.brand-title,
+.brand-sub,
+.sidebar-footer,
+.sidebar-user {
+  background: transparent !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+.app-shell.collapsed .sidebar {
+  width: var(--rail-w) !important;
+  padding: 18px 12px 22px !important;
+}
+
+.sidebar .nav-group,
+.sidebar .nav-group-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+}
+
+.sidebar .nav-item,
+.sidebar a {
+  border-radius: var(--radius-pill) !important;
+  color: var(--ink-2) !important;
+  font-weight: 500;
+  font-size: 13.5px;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease) !important;
+}
+
+.sidebar .nav-item:hover,
+.sidebar a:hover {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+}
+
+.sidebar .nav-item.active,
+.sidebar a.active {
+  background: var(--accent2) !important;
+  color: var(--ground) !important;
+  font-weight: 600 !important;
+}
+
+.main-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground) !important;
+}
+
+.topbar {
+  height: var(--top-h) !important;
+  padding: 0 var(--side) !important;
+  gap: 12px !important;
+  background: var(--ground) !important;
+  border-bottom: none !important;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.topbar-context strong {
+  color: var(--ink) !important;
+  font-weight: 600;
+}
+
+.topbar-context span {
+  color: var(--muted) !important;
+}
+
+.global-search {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-pill) !important;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease) !important;
+}
+
+.global-search:focus-within {
+  background: var(--white) !important;
+  border-color: var(--line-2) !important;
+}
+
+.global-search input {
+  color: var(--ink) !important;
+  font-family: var(--font) !important;
+}
+
+.icon-btn,
+.org-chip {
+  background: var(--white) !important;
+  color: var(--ink) !important;
+  border: none !important;
+  border-radius: var(--radius-pill) !important;
+  box-shadow: 0 0 0 1px var(--line) inset !important;
+  transition: background-color 0.2s var(--ease), box-shadow 0.2s var(--ease) !important;
+}
+
+.icon-btn:hover,
+.org-chip:hover {
+  background: var(--card-2) !important;
+}
+
+.content {
+  width: 100%;
+  max-width: var(--maxw) !important;
+  margin: 0 auto !important;
+  padding: 18px var(--side) 40px !important;
+}
+
+/* ==========================================================================
+   CARDS, PANELS, TABLES, FORMS & MODALS
+   ========================================================================== */
+/* Dashboard Command Center (Mercio 1:1) */
+.command-hero {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 4px 0 8px !important;
+}
+
+.command-metrics {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: var(--gap) !important;
+}
+
+@media (max-width: 1100px) {
+  .command-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .command-metrics {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.command-metrics > *,
+.command-panel,
+.card,
+.panel,
+.kpi,
+.kpi-card,
+.stat-card,
+.widget,
+.hero,
+.hero-card,
+.dash-card,
+.section-card,
+.sidebar-foot {
+  background: var(--card) !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: var(--radius) !important;
+  padding: var(--pad) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--ink) !important;
+  transition: background-color 0.2s var(--ease) !important;
+}
+
+[data-theme="dark"] #content > div,
+[data-theme="dark"] #content section,
+[data-theme="dark"] #content article,
+[data-theme="dark"] #content .card,
+[data-theme="dark"] #content .panel,
+[data-theme="dark"] .workspace-head,
+[data-theme="dark"] .workspace-tabs,
+[data-theme="dark"] .module-head,
+[data-theme="dark"] .subnav,
+[data-theme="dark"] .sidebar > div:last-child {
+  background: var(--card) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme="dark"] .kpis > *,
+[data-theme="dark"] .kpi-grid > *,
+[data-theme="dark"] #content .panel > div,
+[data-theme="dark"] #content .card > div {
+  background: var(--card-2) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme="dark"] .btn:not(.primary):not(.btn-primary):not(.btn-accent) {
+  background: var(--card-2) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-2) !important;
+}
+
+.kpis,
+.kpi-grid {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.hero h1,
+.hero h2,
+.hero p,
+.hero span,
+.hero-card h1,
+.hero-card h2,
+.hero-card p,
+.hero-card span,
+.panel h2,
+.panel h3,
+.dash-card h2,
+.dash-card h3,
+.kpi .kpi-val,
+.kpi .kpi-label,
+.kpi-card .kpi-val,
+.kpi-card .kpi-label,
+.sidebar-foot,
+.sidebar-foot *,
+.side-foot,
+.side-foot *,
+.funnel-line span,
+.funnel-line strong {
+  color: var(--ink) !important;
+}
+
+.trend-chart {
+  background: transparent !important;
+  border: none !important;
+}
+
+.btn-gold {
+  background: var(--accent2) !important;
+  color: var(--ground) !important;
+  border: none !important;
+}
+
+.btn-outline {
+  background: var(--white) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+}
+
+.btn-ghost,
+.btn-secondary,
+button.secondary {
+  background: var(--white) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+}
+
+.btn,
+button.primary,
+.btn-primary {
+  border-radius: var(--radius-pill) !important;
+  font-family: var(--font) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  transition: background-color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease) !important;
+}
+
+.btn-primary,
+button.primary {
+  background: var(--accent2) !important;
+  color: var(--ground) !important;
+  border: none !important;
+}
+
+.btn-primary:hover,
+button.primary:hover {
+  background: var(--accent2-hi) !important;
+}
+
+.btn-accent {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+}
+
+.btn-accent:hover {
+  background: var(--accent-hi) !important;
+}
+
+/* Inputs & Selects */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background: var(--white) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-2) !important;
+  border-radius: var(--radius-sm) !important;
+  font-family: var(--font) !important;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease) !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: var(--accent-text) !important;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--line-2) !important;
+  padding: 10px 12px !important;
+}
+
+tbody tr {
+  height: var(--row-h) !important;
+  border-bottom: 1px solid var(--line) !important;
+  transition: background-color 0.15s var(--ease) !important;
+}
+
+tbody tr:hover {
+  background: var(--card-3) !important;
+}
+
+tbody td {
+  color: var(--ink) !important;
+  padding: 10px 12px !important;
+}
+
+/* Dropdowns & Modals */
+.dropdown,
+.search-pop,
+.modal-card,
+.modal-content {
+  background: var(--white) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow-elev) !important;
+  animation: mercioPop 0.22s var(--ease);
+}
+
+@keyframes mercioPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .topbar {
+    padding: 0 16px !important;
+    height: 72px !important;
+  }
+  .content {
+    padding: 14px 16px 32px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 60;
+    transform: translateX(-100%);
+  }
+  .app-shell.mobile-open .sidebar {
+    transform: translateX(0);
+  }
+  .global-search {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

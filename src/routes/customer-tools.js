@@ -7,7 +7,7 @@
 const express = require('express');
 const store = require('../../db/store');
 const { requireAuth, requirePerm } = require('../middleware');
-const { audit, r2 } = require('../util');
+const { audit, r2, can } = require('../util');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -162,6 +162,33 @@ router.post('/customers/:id/contacts', requirePerm('crm', 'edit'), (req, res) =>
   const contact = store.insert('customerContacts', { orgId: req.org.id, customerId: customer.id, name, designation: String(b.designation || '').trim().slice(0, 100), phone: String(b.phone || '').trim().slice(0, 30), email: String(b.email || '').trim().slice(0, 150), whatsapp: String(b.whatsapp || b.phone || '').trim().slice(0, 30), primary: Boolean(b.primary) });
   audit(req.org.id, req.user.id, 'create', 'customer_contact', contact.id, { customerId: customer.id, name });
   res.status(201).json({ contact });
+});
+
+/* WhatsApp Share from Customer — persists share context server-side for the in-OS composer */
+router.post('/customers/:id/whatsapp-share', requireAuth, (req, res) => {
+  const customer = customerFor(req);
+  if (!customer) return res.status(404).json({ error: 'Customer not found' });
+  if (!(can(req.user, 'whatsapp', 'create') || can(req.user, 'communication', 'create'))) {
+    return res.status(403).json({ error: 'Permission denied: whatsapp:create' });
+  }
+  const wa = require('../services/whatsapp-service');
+  const phone = wa.normalizePhone(customer.whatsapp || customer.phone);
+  const context = {
+    entity: 'customer', id: customer.id, sourceModule: 'crm', sourceRecordId: customer.id,
+    title: `Share Customer — ${customer.name}`,
+    contactName: customer.name,
+    phone,
+    phoneNumber: customer.whatsapp || customer.phone || '',
+    customerId: customer.id,
+    message: `Hello ${customer.name}, ${req.org.name} connecting with you regarding your account.`,
+    attachments: []
+  };
+  const saved = wa.persistShareContext(req.org.id, req.user.id, context);
+  audit(req.org.id, req.user.id, 'share_whatsapp', 'customer', customer.id, { phone });
+  res.json({
+    success: true, shareInitiated: true, phone, displayPhone: wa.formatDisplayPhone(phone),
+    message: context.message, context: saved.context, redirectTo: '#/whatsapp/inbox?share=1'
+  });
 });
 
 module.exports = router;

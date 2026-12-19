@@ -46,12 +46,79 @@ function peekNumber(orgId, type) {
 
 /* ---------------- GST engine ----------------
  * Intra-state (company state == place of supply): CGST + SGST at rate/2 each.
- * Inter-state: IGST at full rate.
+ * Inter-state: IGST at full rate. */
+const INDIAN_STATES = {
+  '01': 'Jammu & Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh',
+  '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan',
+  '09': 'Uttar Pradesh', '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh',
+  '13': 'Nagaland', '14': 'Manipur', '15': 'Mizoram', '16': 'Tripura',
+  '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal', '20': 'Jharkhand',
+  '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat',
+  '26': 'Dadra & Nagar Haveli and Daman & Diu', '27': 'Maharashtra', '29': 'Karnataka',
+  '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu',
+  '34': 'Puducherry', '35': 'Andaman & Nicobar Islands', '36': 'Telangana',
+  '37': 'Andhra Pradesh', '38': 'Ladakh', '97': 'Other Territory'
+};
+const UT_NO_LEGISLATURE = new Set(['04', '26', '31', '35', '38']);
+
+function normStateCode(code) {
+  const s = String(code || '').trim();
+  return /^\d$/.test(s) ? '0' + s : s;
+}
+
+function stateName(code) {
+  const c = normStateCode(code);
+  return INDIAN_STATES[c] || '';
+}
+
+function stateLabel(code) {
+  const c = normStateCode(code);
+  const name = stateName(c);
+  return name ? `${name} (${c})` : (c || '—');
+}
+
+function isUtWithoutLegislature(code) {
+  return UT_NO_LEGISLATURE.has(normStateCode(code));
+}
+
+function amountInWords(amount) {
+  const num = Number(amount) || 0;
+  const abs = Math.abs(num);
+  let rupees = Math.floor(abs + 1e-9);
+  let paise = Math.round((abs - rupees) * 100);
+  if (paise === 100) { rupees += 1; paise = 0; }
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+    'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const twoDigits = n => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+  const intToWords = n => {
+    if (!n) return 'Zero';
+    const parts = [];
+    const crore = Math.floor(n / 10000000); n %= 10000000;
+    const lakh = Math.floor(n / 100000); n %= 100000;
+    const thousand = Math.floor(n / 1000); n %= 1000;
+    const hundred = Math.floor(n / 100); n %= 100;
+    if (crore) parts.push((crore >= 100 ? intToWords(crore) : twoDigits(crore)) + ' Crore');
+    if (lakh) parts.push(twoDigits(lakh) + ' Lakh');
+    if (thousand) parts.push(twoDigits(thousand) + ' Thousand');
+    if (hundred) parts.push(ones[hundred] + ' Hundred');
+    if (n) parts.push(twoDigits(n));
+    return parts.join(' ').trim();
+  };
+  let text = 'Rupees ' + intToWords(rupees);
+  if (paise > 0) text += ' and ' + twoDigits(paise) + ' Paise';
+  return (num < 0 ? 'Minus ' : '') + text + ' Only';
+}
+
+/* ---------------- GST / Tax Calculation ----------------
  * Returns per-line taxable values plus consolidated totals.
  */
-function computeDoc(lines, companyStateCode, placeOfSupplyStateCode) {
+function computeDoc(lines, companyStateCode, placeOfSupplyStateCode, opts = {}) {
   let subtotal = 0, discountTotal = 0, taxable = 0, cgst = 0, sgst = 0, igst = 0;
-  const intra = String(companyStateCode) === String(placeOfSupplyStateCode);
+  const orgCode = normStateCode(companyStateCode);
+  const posCode = normStateCode(placeOfSupplyStateCode);
+  const intra = orgCode !== '' && orgCode === posCode;
+  const isUtgst = intra && isUtWithoutLegislature(posCode);
   const outLines = lines.map(l => {
     const qty = Number(l.qty) || 0;
     const rate = Number(l.rate) || 0;
@@ -61,28 +128,38 @@ function computeDoc(lines, companyStateCode, placeOfSupplyStateCode) {
     const discount = r2(gross * discPct / 100);
     const lineTaxable = r2(gross - discount);
     const tax = r2(lineTaxable * gstRate / 100);
+    const halfTax = r2(tax / 2);
+    const secondHalfTax = r2(tax - halfTax);
     subtotal += gross;
     discountTotal += discount;
     taxable += lineTaxable;
-    if (intra) { cgst += r2(tax / 2); sgst += r2(tax / 2); }
+    if (intra) { cgst += halfTax; sgst += secondHalfTax; }
     else { igst += tax; }
     return Object.assign({}, l, {
       gross, discount, taxableValue: lineTaxable,
-      cgst: intra ? r2(tax / 2) : 0,
-      sgst: intra ? r2(tax / 2) : 0,
+      cgst: intra ? halfTax : 0,
+      sgst: intra ? secondHalfTax : 0,
       igst: intra ? 0 : tax,
       lineTotal: r2(lineTaxable + tax)
     });
   });
-  const grandTotal = r2(taxable + cgst + sgst + igst);
+  const otherCharges = r2(Math.max(0, Number(opts.otherCharges) || 0));
+  const rawTotal = r2(taxable + cgst + sgst + igst + otherCharges);
+  const applyRoundOff = Boolean(opts.applyRoundOff);
+  const roundedTotal = applyRoundOff ? Math.round(rawTotal) : rawTotal;
+  const roundOff = applyRoundOff ? r2(roundedTotal - rawTotal) : 0;
   return {
     lines: outLines,
     totals: {
       subtotal: r2(subtotal), discountTotal: r2(discountTotal),
       taxable: r2(taxable), cgst: r2(cgst), sgst: r2(sgst), igst: r2(igst),
-      grandTotal, roundOff: 0
+      otherCharges,
+      roundOff,
+      grandTotal: r2(roundedTotal),
+      isUtgst
     },
-    intra
+    intra,
+    isUtgst
   };
 }
 
@@ -100,14 +177,56 @@ function audit(orgId, actorUserId, action, entity, entityId, meta) {
 }
 
 /* ---------------- notifications ---------------- */
+const NOTIFICATION_CATEGORIES = [
+  { key: 'leadAssigned', label: 'Lead assignments' },
+  { key: 'taskAssigned', label: 'Task assignments & reminders' },
+  { key: 'taskOverdue', label: 'Overdue tasks' },
+  { key: 'invoiceGenerated', label: 'Invoices generated' },
+  { key: 'paymentReceived', label: 'Payments received' },
+  { key: 'paymentOverdue', label: 'Payment overdue' },
+  { key: 'ticketAssigned', label: 'Ticket assignments & status' },
+  { key: 'approvalPending', label: 'Approval requests' },
+  { key: 'documentUploaded', label: 'Documents uploaded' },
+  { key: 'projectDeadline', label: 'Project deadlines' },
+  { key: 'automationFailed', label: 'Automation failures' },
+  { key: 'whatsappReminder', label: 'WhatsApp follow-up reminders' },
+  { key: 'whatsappInbound', label: 'Inbound WhatsApp messages' },
+  { key: 'whatsappDeliveryFailed', label: 'WhatsApp delivery failures' },
+  { key: 'whatsappScheduled', label: 'Scheduled WhatsApp sends' },
+  { key: 'general', label: 'General announcements' }
+];
+function notificationPrefsFor(user) {
+  const prefs = (user && user.notificationPrefs) || {};
+  return Object.fromEntries(NOTIFICATION_CATEGORIES.map(c => [c.key, prefs[c.key] !== false]));
+}
+function notificationPrefDisabled(user, category) {
+  if (!user || !category) return false;
+  return notificationPrefsFor(user)[category] === false;
+}
 function notify(orgId, opts) {
-  // opts: {title, body, type, link, userId(optional - null = all admins/owners)}
-  store.insert('notifications', {
+  // opts: {title, body, type, category, link, userId(optional - null = all admins/owners), dedupeKey, dedupeWindowMs}
+  const category = opts.category || 'general';
+  if (opts.userId) {
+    const target = store.byId('users', opts.userId);
+    if (target && notificationPrefDisabled(target, category)) return null;
+  }
+  if (opts.dedupeKey) {
+    const windowMs = Number(opts.dedupeWindowMs) || 24 * 3600 * 1000;
+    const since = Date.now() - windowMs;
+    const duplicate = store.findOne('notifications', n =>
+      n.orgId === orgId && n.dedupeKey === opts.dedupeKey &&
+      (!n.userId || n.userId === (opts.userId || null)) &&
+      new Date(n.createdAt).getTime() >= since);
+    if (duplicate) return null;
+  }
+  return store.insert('notifications', {
     orgId,
     userId: opts.userId || null,
     title: opts.title || 'Notification',
     body: opts.body || '',
     type: opts.type || 'info',           // info | success | warning | danger
+    category,
+    dedupeKey: opts.dedupeKey || null,
     link: opts.link || null,
     read: false
   });
@@ -133,16 +252,16 @@ function stockBalance(orgId, productId, warehouseId) {
 const ROLE_PERMS = {
   super_admin:        { '*': ['*'] },
   admin:              { '*': ['*'] },
-  sales_manager:      { crm: ['*'], sales: ['*'], inventory: ['view'], reports: ['view'], service: ['view'], communication: ['*'], automation: ['view'], projects: ['*'], operations: ['view', 'create'] },
-  sales_exec:         { crm: ['view', 'create', 'edit'], sales: ['view', 'create', 'edit'], inventory: ['view'], reports: ['view'], communication: ['view', 'create', 'edit'] },
-  purchase_manager:   { purchase: ['*'], inventory: ['view', 'create', 'edit'], reports: ['view'] },
-  store_manager:      { inventory: ['*'], purchase: ['view', 'edit'], manufacturing: ['view', 'edit'], reports: ['view'] },
-  production_manager: { manufacturing: ['*'], inventory: ['view', 'edit'], reports: ['view'] },
-  accountant:         { finance: ['*'], sales: ['view', 'edit'], purchase: ['view', 'approve'], reports: ['view'], hr: ['view', 'approve'], communication: ['view', 'create', 'edit'], dataImport: ['view', 'create'] },
-  service_manager:    { service: ['*'], inventory: ['view', 'edit'], crm: ['view'], reports: ['view'], communication: ['view', 'create', 'edit'], projects: ['*'], operations: ['*'] },
-  engineer:           { service: ['view', 'edit'], inventory: ['view'], projects: ['view', 'create', 'edit'], operations: ['view', 'create'] },
-  employee:           { crm: ['view'], tasks: ['view', 'edit'], hr: ['view', 'create', 'edit'], projects: ['view', 'create'], operations: ['view', 'create'] },
-  viewer:             { crm: ['view'], sales: ['view'], purchase: ['view'], inventory: ['view'], manufacturing: ['view'], service: ['view'], finance: ['view'], reports: ['view'] }
+  sales_manager:      { crm: ['*'], sales: ['*'], inventory: ['view'], reports: ['view'], service: ['view'], communication: ['*'], whatsapp: ['*'], automation: ['view'], projects: ['*'], operations: ['view', 'create'] },
+  sales_exec:         { crm: ['view', 'create', 'edit'], sales: ['view', 'create', 'edit'], inventory: ['view'], reports: ['view'], communication: ['view', 'create', 'edit'], whatsapp: ['view', 'create', 'edit'] },
+  purchase_manager:   { purchase: ['*'], inventory: ['view', 'create', 'edit'], reports: ['view'], whatsapp: ['view', 'create', 'edit'] },
+  store_manager:      { inventory: ['*'], purchase: ['view', 'edit'], manufacturing: ['view', 'edit'], reports: ['view'], whatsapp: ['view', 'create'] },
+  production_manager: { manufacturing: ['*'], inventory: ['view', 'edit'], reports: ['view'], whatsapp: ['view', 'create'] },
+  accountant:         { finance: ['*'], sales: ['view', 'edit'], purchase: ['view', 'approve'], reports: ['view'], hr: ['view', 'approve'], communication: ['view', 'create', 'edit'], whatsapp: ['view', 'create', 'edit'], dataImport: ['view', 'create'] },
+  service_manager:    { service: ['*'], inventory: ['view', 'edit'], crm: ['view'], reports: ['view'], communication: ['view', 'create', 'edit'], whatsapp: ['*'], projects: ['*'], operations: ['*'] },
+  engineer:           { service: ['view', 'edit'], inventory: ['view'], projects: ['view', 'create', 'edit'], operations: ['view', 'create'], whatsapp: ['view', 'create', 'edit'] },
+  employee:           { crm: ['view'], tasks: ['view', 'edit'], hr: ['view', 'create', 'edit'], projects: ['view', 'create'], operations: ['view', 'create'], whatsapp: ['view', 'create'] },
+  viewer:             { crm: ['view'], sales: ['view'], purchase: ['view'], inventory: ['view'], manufacturing: ['view'], service: ['view'], finance: ['view'], reports: ['view'], whatsapp: ['view'] }
 };
 
 const MODULES = [
@@ -159,6 +278,7 @@ const MODULES = [
   { key: 'operations', label: 'Operations Inbox', description: 'My work, approvals, alerts and activity' },
   { key: 'reports', label: 'Reports', description: 'Sales, receivables, stock and service reports' },
   { key: 'communication', label: 'Communication', description: 'Email, WhatsApp and customer communication history' },
+  { key: 'whatsapp', label: 'WhatsApp', description: 'Embedded WhatsApp workspace, CRM contacts, reminders, AI assistant, templates and Cloud API' },
   { key: 'automation', label: 'Automations', description: 'Business triggers, conditions, actions and execution history' },
   { key: 'dataImport', label: 'Data Import', description: 'Securely map, validate and import previous business data' },
   { key: 'admin', label: 'Administration', description: 'Users, company settings and audit log' }
@@ -166,22 +286,23 @@ const MODULES = [
 
 const appGroup = (module, entries) => entries.map(([key, label]) => ({ key, label, module }));
 const APP_CATALOG = [
-  ...appGroup('dashboard', [['dashboard','Dashboard'],['ai/command-centre','AI Command Centre'],['my-plan','My Plan'],['apps','All Apps'],['onboarding','Get Started'],['my-backup','My Data Backup']]),
+  ...appGroup('dashboard', [['dashboard','Dashboard'],['documents','Document Center'],['notifications','Notifications'],['ai/command-centre','AI Command Centre'],['my-plan','My Plan'],['apps','All Apps'],['onboarding','Get Started'],['my-backup','My Data Backup']]),
   ...appGroup('crm', [['crm/intelligence','Customer Intelligence'],['crm/automation','Sales Automation'],['crm/leads','Leads'],['crm/customers','Customers'],['crm/contacts','Contacts'],['crm/deals','Deals Pipeline'],['crm/tasks','Tasks & Follow-ups'],['crm/meetings','Meetings'],['crm/daily-work','Daily Work Centre'],['crm/late-payments','Late Payments']]),
   ...appGroup('sales', [['sales/recurring','Recurring & Payments'],['sales/quotations','Quotations'],['sales/ai-quote','AI Quote Draft'],['sales/documents','Sales Documents'],['sales/orders','Sales Orders'],['sales/invoices','GST Invoices'],['sales/receipts','Receipts'],['sales/credit-notes','Credit Notes'],['sales/visits','Sales Visits'],['sales/dispatches','Dispatch'],['sales/gate-passes','Gate Passes'],['sales/collections','Collections Centre'],['sales/b2b-commerce','B2B Commerce']]),
   ...appGroup('purchase', [['purchase/requisitions','Requisitions'],['purchase/rfqs','RFQs & Quotes'],['purchase/orders','Purchase Orders'],['purchase/grns','GRN / Receipts'],['purchase/suppliers','Suppliers'],['purchase/billing','Vendor Billing'],['purchase/matching','3-Way Match & Landed Cost']]),
   ...appGroup('inventory', [['inventory/products','Products'],['inventory/summary','Stock Summary'],['inventory/ledger','Stock Ledger'],['inventory/reservations','Reservations'],['inventory/price-lists','Price Lists'],['inventory/assets','Assets'],['inventory/damage-loss','Damage / Loss'],['inventory/quality','Quality & Traceability'],['inventory/warehouse-operations','Warehouse Operations']]),
   ...appGroup('manufacturing', [['manufacturing/planning','MRP & Work Centres'],['manufacturing/boms','BOMs'],['manufacturing/jobs','Job Orders']]),
-  ...appGroup('service', [['service/dispatch','Dispatch & Knowledge'],['service/amc','AMC Contracts'],['service/tickets','Service Tickets'],['service/sla-control','SLA & Technician Control']]),
+  ...appGroup('service', [['service/dispatch','Dispatch & Knowledge'],['service/amc','AMC Contracts'],['service/tickets','Service Tickets'],['service/sla-control','SLA & Technician Control'],['service/vapt','VAPT Assessments']]),
   ...appGroup('finance', [['finance/accounts','Chart of Accounts'],['finance/journals','Journal Entries'],['finance/expenses','Expenses'],['finance/banking','Banking & Reconciliation'],['finance/production-controls','Finance Production Controls'],['finance/petty-cash','Petty Cash'],['finance/cost-centers','Cost Centres'],['finance/cheques','Cheque Status'],['finance/gst-dashboard','GST Dashboard'],['finance/pnl','Profit & Loss'],['finance/ledgers','Ledgers & Statements']]),
   ...appGroup('hr', [['hr/self-service','My Employee Desk'],['hr/employees','Employees'],['hr/attendance','Attendance'],['hr/payroll','Payroll & Payslips'],['hr/leaves','Leave Requests']]),
   ...appGroup('projects', [['projects/board','Projects & Work Orders']]),
   ...appGroup('operations', [['operations/inbox','Operations Inbox']]),
   ...appGroup('reports', [['reports/builder','Report Builder'],['reports/command','Reports Command Centre'],['reports/sales','Sales Report'],['reports/receivables','Receivables'],['reports/stock','Stock Report'],['reports/funnel','Lead Funnel'],['reports/service','Service Report']]),
   ...appGroup('communication', [['communication/governance','Consent & Segmentation'],['communication/email','Email Centre'],['communication/history','Communication History'],['communication/analytics','Delivery Analytics']]),
+  ...appGroup('whatsapp', [['whatsapp/inbox','WhatsApp Workspace'],['whatsapp/web','Connection Centre'],['whatsapp/contacts','WhatsApp Contacts'],['whatsapp/reminders','Smart Reminders'],['whatsapp/templates','Message Templates'],['whatsapp/ai','AI WhatsApp Assistant'],['whatsapp/logs','Logs & Analytics'],['whatsapp/settings','Cloud API & Preferences']]),
   ...appGroup('automation', [['automation/builder','Automation Builder']]),
   ...appGroup('dataImport', [['data-package','Data Package Studio'],['data-import','Import Centre'],['client-documents','Client Documents']]),
-  ...appGroup('admin', [['admin/api-hub','API & Integration Hub'],['admin/security','Security Centre'],['admin/subscription','Plan & Subscription'],['admin/subscription-manager','Subscription Manager'],['admin/platform','Platform Control'],['admin/users','Users & Roles'],['admin/approvals','Approval Center'],['admin/integrations','Live Integrations'],['admin/branches','Branches'],['admin/settings','Company Settings'],['admin/sequences','Numbering Series'],['admin/audit','Audit Log']])
+  ...appGroup('admin', [['admin/api-hub','API & Integration Hub'],['admin/security','Security Centre'],['admin/hosting','Hosting & Domains'],['admin/subscription','Plan & Subscription'],['admin/subscription-manager','Subscription Manager'],['admin/platform','Platform Control'],['admin/users','Users & Roles'],['admin/approvals','Approval Center'],['admin/integrations','Live Integrations'],['admin/branches','Branches'],['admin/settings','Company Settings'],['admin/sequences','Numbering Series'],['admin/audit','Audit Log']])
 ];
 
 const DASHBOARD_WIDGETS = [
@@ -203,52 +324,60 @@ const DASHBOARD_WIDGETS = [
  * grant an exception without changing the category for everyone else. */
 const ROLE_APP_ALLOWLIST = {
   sales_exec: [
-    'dashboard', 'apps', 'crm/leads', 'crm/customers', 'crm/contacts', 'crm/deals',
+    'dashboard', 'apps', 'documents', 'notifications', 'crm/leads', 'crm/customers', 'crm/contacts', 'crm/deals',
     'crm/tasks', 'crm/meetings', 'crm/daily-work', 'sales/quotations', 'sales/ai-quote',
     'sales/documents', 'sales/orders', 'sales/invoices', 'sales/receipts', 'sales/visits',
     'inventory/products', 'inventory/summary', 'reports/sales', 'reports/funnel',
-    'communication/email', 'communication/history'
+    'communication/email', 'communication/history',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/templates', 'whatsapp/ai', 'whatsapp/logs'
   ],
   purchase_manager: [
-    'dashboard', 'apps', 'purchase/requisitions', 'purchase/rfqs', 'purchase/orders',
+    'dashboard', 'apps', 'documents', 'notifications', 'purchase/requisitions', 'purchase/rfqs', 'purchase/orders',
     'purchase/grns', 'purchase/suppliers', 'purchase/billing', 'purchase/matching',
     'inventory/products', 'inventory/summary', 'inventory/ledger', 'inventory/quality',
-    'reports/stock'
+    'reports/stock',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/ai', 'whatsapp/logs'
   ],
   store_manager: [
-    'dashboard', 'apps', 'inventory/products', 'inventory/summary', 'inventory/ledger',
+    'dashboard', 'apps', 'documents', 'notifications', 'inventory/products', 'inventory/summary', 'inventory/ledger',
     'inventory/reservations', 'inventory/assets', 'inventory/damage-loss', 'inventory/quality',
     'inventory/warehouse-operations', 'purchase/orders', 'purchase/grns',
-    'manufacturing/jobs', 'reports/stock'
+    'manufacturing/jobs', 'reports/stock',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/ai', 'whatsapp/logs'
   ],
   production_manager: [
-    'dashboard', 'apps', 'manufacturing/planning', 'manufacturing/boms',
+    'dashboard', 'apps', 'documents', 'notifications', 'manufacturing/planning', 'manufacturing/boms',
     'manufacturing/jobs', 'inventory/products', 'inventory/summary', 'inventory/ledger',
-    'inventory/reservations', 'reports/stock'
+    'inventory/reservations', 'reports/stock',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/ai', 'whatsapp/logs'
   ],
   accountant: [
-    'dashboard', 'apps', 'finance/accounts', 'finance/journals', 'finance/expenses',
+    'dashboard', 'apps', 'documents', 'notifications', 'finance/accounts', 'finance/journals', 'finance/expenses',
     'finance/banking', 'finance/production-controls', 'finance/petty-cash',
     'finance/cost-centers', 'finance/cheques', 'finance/gst-dashboard', 'finance/pnl',
     'finance/ledgers', 'sales/invoices', 'sales/receipts', 'sales/credit-notes',
     'sales/collections', 'purchase/billing', 'purchase/matching', 'hr/payroll',
     'hr/leaves', 'reports/builder', 'reports/command', 'reports/sales',
     'reports/receivables', 'data-package', 'data-import', 'client-documents',
-    'communication/email', 'communication/history'
+    'communication/email', 'communication/history',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/templates', 'whatsapp/ai', 'whatsapp/logs', 'whatsapp/settings'
   ],
   service_manager: [
-    'dashboard', 'apps', 'service/dispatch', 'service/amc', 'service/tickets',
-    'service/sla-control', 'crm/customers', 'crm/contacts', 'crm/tasks',
+    'dashboard', 'apps', 'documents', 'notifications', 'service/dispatch', 'service/amc', 'service/tickets',
+    'service/sla-control', 'service/vapt', 'crm/customers', 'crm/contacts', 'crm/tasks',
     'inventory/products', 'inventory/summary', 'inventory/assets', 'projects/board',
-    'operations/inbox', 'reports/service', 'communication/email', 'communication/history'
+    'operations/inbox', 'reports/service', 'communication/email', 'communication/history',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/templates', 'whatsapp/ai', 'whatsapp/logs', 'whatsapp/settings'
   ],
   engineer: [
-    'dashboard', 'apps', 'ai/command-centre', 'service/dispatch', 'service/tickets', 'service/sla-control',
+    'dashboard', 'apps', 'documents', 'notifications', 'ai/command-centre', 'service/dispatch', 'service/tickets', 'service/sla-control', 'service/vapt',
     'inventory/products', 'inventory/summary', 'inventory/assets', 'projects/board',
-    'operations/inbox'
+    'operations/inbox',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/ai', 'whatsapp/logs'
   ],
   employee: [
-    'dashboard', 'hr/self-service', 'crm/tasks', 'projects/board', 'operations/inbox'
+    'dashboard', 'documents', 'notifications', 'hr/self-service', 'crm/tasks', 'projects/board', 'operations/inbox',
+    'whatsapp/inbox', 'whatsapp/web', 'whatsapp/contacts', 'whatsapp/reminders', 'whatsapp/ai'
   ]
 };
 
@@ -317,6 +446,8 @@ function effectiveDashboardWidgets(user) {
 
 module.exports = {
   r2, fyOf, SEQ_PREFIX, nextNumber, peekNumber, computeDoc, audit, notify,
+  INDIAN_STATES, normStateCode, stateName, stateLabel, isUtWithoutLegislature, amountInWords,
+  NOTIFICATION_CATEGORIES, notificationPrefsFor, notificationPrefDisabled,
   postStock, stockBalance, ROLE_PERMS, MODULES, APP_CATALOG, DASHBOARD_WIDGETS, can,
   permsForRole, effectiveAccess, canUseApp, effectiveAppAccess, canSeeDashboardWidget, effectiveDashboardWidgets,
   ROLE_APP_ALLOWLIST, ROLE_WIDGET_ALLOWLIST
