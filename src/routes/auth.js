@@ -20,6 +20,7 @@ const {
   sessionCookieOptions, clearSessionCookieOptions
 } = require('../middleware');
 const { audit, effectiveAccess } = require('../util');
+const policy = require('../super-admin-policy');
 const { sendSystemEmail, ProviderError } = require('../services/integrations');
 const googleIdentity = require('../services/google-identity');
 
@@ -264,11 +265,15 @@ router.get('/me', requireAuth, (req, res) => {
   });
 });
 
-router.post('/change-password', requireAuth, (req, res) => {
+router.post('/change-password', policy.auditPasswordAttempt, requireAuth, (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Current and new password are required' });
   if (String(newPassword).length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters' });
   const stored = store.byId('users', req.user.id);
+  if (policy.isPrimarySuperAdmin(stored)) {
+    policy.auditBlocked(req, req.user, stored, 'auth_change_password_blocked', 'Primary Super Admin password is protected; use the authorized security operation');
+    return res.status(403).json({ error: 'The primary Super Admin password is protected. Use the authorized Super Admin security operation.' });
+  }
   if (!stored || !bcrypt.compareSync(String(currentPassword), stored.passwordHash)) {
     return res.status(400).json({ error: 'Current password is incorrect' });
   }
