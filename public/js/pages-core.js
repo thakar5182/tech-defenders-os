@@ -117,7 +117,7 @@ Core.route('dashboard', async () => {
             <a class="circle-go" href="#/inventory/summary" title="Stock summary" aria-label="Stock summary">&#8599;</a>
           </div>
           <div class="mercio-kpi-val">${stockLow} low stock</div>
-          <div class="mercio-kpi-sub">${k.openTickets ?? 0} open tickets &middot; ${extra.pendingApprovals ?? 0} approvals &middot; ${extra.activeProjects ?? 0} projects</div>
+          <div class="mercio-kpi-sub">${k.openTickets ?? 0} open ${(k.openTickets ?? 0) === 1 ? 'ticket' : 'tickets'} &middot; ${extra.pendingApprovals ?? 0} ${(extra.pendingApprovals ?? 0) === 1 ? 'approval' : 'approvals'} &middot; ${extra.activeProjects ?? 0} ${(extra.activeProjects ?? 0) === 1 ? 'project' : 'projects'}</div>
         </article>
 
         ${widgets.salesTrend ? `<article class="card span-8">
@@ -383,29 +383,39 @@ Pages.openLeadDrawer = id => {
 Pages.filterTable = (tbodyId, q) => { /* generic hook (status filter re-renders anyway) */ };
 
 Pages.openLeadForm = async id => {
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   let lead = null;
   if (id) lead = (await Core.get('/crm/leads')).leads.find(l => l.id === id);
   Core.formModal({
     title: lead ? 'Edit lead' : 'New lead',
+    subtitle: 'Organised into Contact, Requirement & Follow-up sections',
     fields: [
-      { name: 'name', label: 'Contact name *', required: true, value: lead?.name },
-      { name: 'company', label: 'Company', half: true, value: lead?.company },
-      { name: 'phone', label: 'Phone', half: true, value: lead?.phone },
-      { name: 'email', label: 'Email', type: 'email', value: lead?.email },
-      { name: 'address', label: 'Address', type: 'textarea', value: lead?.address },
-      { name: 'materialCode', label: 'Material Code', half: true, value: lead?.materialCode },
-      { name: 'gstDetails', label: 'GST Details', half: true, value: lead?.gstDetails },
-      { name: 'referenceDetails', label: 'Reference Details', half: true, value: lead?.referenceDetails },
-      { name: 'referenceDate', label: 'Reference Date', type: 'date', half: true, value: lead?.referenceDate },
-      { name: 'description', label: 'Description', type: 'textarea', value: lead?.description },
-      { name: 'source', label: 'Source', type: 'select', half: true, options: ['manual', 'IndiaMART', 'Justdial', 'TradeIndia', 'Website', 'Referral', 'Campaign'].map(s => ({ value: s, label: s })), value: lead?.source || 'manual' },
-      { name: 'priority', label: 'Priority', type: 'select', half: true, options: ['low', 'medium', 'high'].map(s => ({ value: s, label: s })), value: lead?.priority || 'medium' },
-      { name: 'value', label: 'Expected value (INR)', type: 'number', step: '0.01', half: true, value: lead?.value },
+      { type: 'section', label: '1. Contact' },
+      { name: 'name', label: 'Contact name *', required: true, placeholder: 'e.g. Aarav Patel', value: lead?.name },
+      { name: 'company', label: 'Company', half: true, placeholder: 'e.g. Patel Industries', value: lead?.company },
+      { name: 'phone', label: 'Phone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel', half: true, placeholder: 'e.g. +91 98765 43210', value: lead?.phone },
+      { name: 'email', label: 'Email', type: 'email', autocomplete: 'email', placeholder: 'e.g. name@company.com', value: lead?.email },
+      { name: 'address', label: 'Address', type: 'textarea', rows: 2, placeholder: 'City, state, or full billing address', value: lead?.address },
+
+      { type: 'section', label: '2. Requirement' },
+      { name: 'materialCode', label: 'Material code', half: true, placeholder: 'Optional SKU / code', value: lead?.materialCode },
+      { name: 'gstDetails', label: 'GST details', half: true, placeholder: 'e.g. 24ABCDE1234F1Z5', value: lead?.gstDetails },
+      { name: 'referenceDetails', label: 'Reference details', half: true, placeholder: 'RFQ, email, or referral ref', value: lead?.referenceDetails },
+      { name: 'value', label: 'Expected value (INR)', type: 'number', step: '0.01', min: 0, half: true, placeholder: '0.00', value: lead?.value },
+      { name: 'description', label: 'Description', type: 'textarea', rows: 3, placeholder: 'Briefly describe the customer requirement or scope', value: lead?.description },
+
+      { type: 'collapsible-start', label: 'Additional reference details', open: Boolean(lead?.referenceDate) },
+      { name: 'referenceDate', label: 'Reference date', type: 'date', half: true, value: lead?.referenceDate },
+      { type: 'collapsible-end' },
+
+      { type: 'section', label: '3. Follow-up' },
+      { name: 'source', label: 'Source', type: 'select', half: true, options: ['manual', 'IndiaMART', 'Justdial', 'TradeIndia', 'Website', 'Referral', 'Campaign'].map(s => ({ value: s, label: cap(s) })), value: lead?.source || 'manual' },
+      { name: 'priority', label: 'Priority', type: 'select', half: true, options: ['low', 'medium', 'high'].map(s => ({ value: s, label: cap(s) })), value: lead?.priority || 'medium' },
       { name: 'nextFollowUp', label: 'Next follow-up date', type: 'date', half: true, value: lead?.nextFollowUp },
-      { name: 'status', label: 'Status', type: 'select', options: ['new', 'contacted', 'qualified', 'lost'].map(s => ({ value: s, label: s })), value: lead?.status || 'new' }
+      { name: 'status', label: 'Status', type: 'select', half: true, options: ['new', 'contacted', 'qualified', 'lost'].map(s => ({ value: s, label: cap(s) })), value: lead?.status || 'new' }
     ],
     submitLabel: lead ? 'Save changes' : 'Create lead',
-    attachments: { module: 'crm-lead', recordId: lead?.id, title: 'Lead documents' },
+    attachments: { module: 'crm-lead', recordId: lead?.id, title: 'Documents' },
     onSubmit: async v => {
       let saved;
       if (lead) saved = await Core.patch('/crm/leads/' + lead.id, v);

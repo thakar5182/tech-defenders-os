@@ -1,5 +1,5 @@
 /* ============================================================
-   Tech Defenders Business OS - Frontend core
+   Tech Defenders One - Frontend core
    API client, hash router, app shell, shared UI components.
    ============================================================ */
 'use strict';
@@ -7,6 +7,8 @@
 const Core = {
   state: { user: null, org: null, perms: {}, moduleAccess: {}, appAccess: {}, dashboardWidgets: {}, organizations: [], openNavGroup: null, lastNavHash: null, openDashboardApp: null },
   routes: [],
+  _routeGen: 0,
+  _routeAbort: null,
   WORKSPACE_MODULES: ['crm', 'sales', 'purchase', 'inventory', 'manufacturing', 'service', 'finance', 'hr', 'projects', 'operations', 'reports', 'communication', 'whatsapp', 'automation', 'dataImport', 'admin'],
 
   iconSvg(name) {
@@ -64,12 +66,14 @@ const Core = {
   },
 
   /* ---------------- API ---------------- */
-  async api(method, url, body) {
+  async api(method, url, body, opts) {
+    const signal = opts && opts.signal ? opts.signal : undefined;
     const res = await fetch('/api' + url, {
       method,
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined
+      body: body ? JSON.stringify(body) : undefined,
+      signal
     });
     let data = {};
     try { data = await res.json(); } catch (_) {}
@@ -82,6 +86,21 @@ const Core = {
       throw error;
     }
     return data;
+  },
+
+  routeContext() {
+    const gen = this._routeGen;
+    const hash = location.hash || '#/dashboard';
+    return {
+      gen,
+      hash,
+      signal: this._routeAbort ? this._routeAbort.signal : undefined,
+      isActive: () => gen === this._routeGen && (location.hash || '#/dashboard') === hash
+    };
+  },
+
+  isAbortError(err) {
+    return Boolean(err && (err.name === 'AbortError' || err.code === 'ABORT_ERR'));
   },
 
   updateTopbarContext(hash) {
@@ -108,11 +127,11 @@ const Core = {
     if (crumb) crumb.textContent = match ? match.group : 'Workspace';
     if (title) title.textContent = match ? match.item.label : clean.split('/')[0].replace(/-/g, ' ');
   },
-  get(u) { return this.api('GET', u); },
-  post(u, b) { return this.api('POST', u, b); },
-  put(u, b) { return this.api('PUT', u, b); },
-  patch(u, b) { return this.api('PATCH', u, b); },
-  del(u) { return this.api('DELETE', u); },
+  get(u, opts) { return this.api('GET', u, undefined, opts); },
+  post(u, b, opts) { return this.api('POST', u, b, opts); },
+  put(u, b, opts) { return this.api('PUT', u, b, opts); },
+  patch(u, b, opts) { return this.api('PATCH', u, b, opts); },
+  del(u, opts) { return this.api('DELETE', u, undefined, opts); },
   async upload(u, file) {
     const body = new FormData(); body.append('file', file);
     const res = await fetch('/api' + u, { method: 'POST', credentials: 'same-origin', body });
@@ -198,9 +217,7 @@ const Core = {
     this.refreshNotifDot();
     if (window.WhatsAppNotif) window.WhatsAppNotif.start();
     window.addEventListener('hashchange', () => {
-      document.querySelectorAll('#modal-host .modal-backdrop, #drawer-host .drawer-backdrop, #drawer-host .drawer').forEach(el => el.remove());
-      if (Array.isArray(this._drawerStack)) this._drawerStack.length = 0;
-      document.body.classList.remove('drawer-open');
+      this.closeAllOverlays();
       document.getElementById('app-shell')?.classList.remove('mobile-nav-open', 'mobile-search-open');
       this.render();
     });
@@ -349,7 +366,7 @@ const Core = {
     return `<section class="workspace-shell">
       <header class="phead">
         <div class="phead-copy">
-          <div class="phead__eyebrow">Tech Defenders OS &middot; Module Workspace</div>
+          <div class="phead__eyebrow">Tech Defenders One &middot; Module Workspace</div>
           <h1>${this.esc(config.label)}</h1>
           <p>${this.esc(config.description)}</p>
         </div>
@@ -688,7 +705,12 @@ const Core = {
       { path: '#/whatsapp/settings', label: 'Setup & Preferences', icon: '&#9881;', mod: 'whatsapp' }
     ]},
     { group: 'Automations', items: [
-      { path: '#/automation/builder', label: 'Automation Builder', icon: '&#9889;', mod: 'automation' }
+      { path: '#/automation/dashboard', label: 'Overview', icon: '&#9889;', mod: 'automation' },
+      { path: '#/automation/marketplace', label: 'Marketplace', icon: '&#128218;', mod: 'automation' },
+      { path: '#/automation/ai-builder', label: 'AI Builder', icon: '&#10024;', mod: 'automation' },
+      { path: '#/automation/builder', label: 'Workflow Editor', icon: '&#128279;', mod: 'automation' },
+      { path: '#/automation/executions', label: 'Execution Logs', icon: '&#9201;', mod: 'automation' },
+      { path: '#/automation/settings', label: 'Approvals & Webhooks', icon: '&#9881;', mod: 'automation' }
     ]},
     { group: 'Data Import', items: [
       { path: '#/data-package', label: 'Data Package Studio', icon: '&#10024;', mod: 'dataImport' },
@@ -732,7 +754,7 @@ const Core = {
     const dividerBefore = new Set(['Operations', 'Administration']);
     let html = `<a class="rail__brand" href="#/dashboard">
       <div class="rail__logo-wrap"><img src="/assets/tech-defenders-logo.webp" alt="Tech Defenders"></div>
-      <div class="rail__brand-copy"><b class="rail__name">Tech Defenders</b><span class="rail__sub">Business OS</span></div>
+      <div class="rail__brand-copy"><b class="rail__name">Tech Defenders</b><span class="rail__sub">One</span></div>
     </a>
     <button type="button" class="rail__toggle" id="btn-collapse" onclick="Core.toggleCollapse()" title="Toggle sidebar (Ctrl+B)" aria-label="Toggle sidebar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -862,7 +884,7 @@ const Core = {
         <article class="app-dock-group" data-group-name="${this.esc(group.group)}">
           <a class="app-dock-group-head" href="#/${this.workspaceRootForGroup(group.group)}">
             <span>${this.navIcon(group.items[0].path)}</span>
-            <div><b>${this.esc(group.group)}</b><small>${group.items.length} apps · ${this.esc(this.workspaceDescription(group.group))}</small></div>
+            <div><b>${this.esc(group.group)}</b><small>${group.items.length} ${group.items.length === 1 ? 'app' : 'apps'} · ${this.esc(this.workspaceDescription(group.group))}</small></div>
           </a>
           <div class="app-dock-links">${group.items.slice(0, 4).map(item => `<a class="app-dock-link" href="${item.path}"><span>${this.navIcon(item.path)}</span>${this.esc(item.label)}<b>&#8594;</b></a>`).join('')}</div>
         </article>`).join('')}</div>
@@ -890,14 +912,31 @@ const Core = {
     }
   },
 
+  shortOrgLabel(name) {
+    const clean = String(name || 'Workspace')
+      .replace(/\b(Pvt\.?\s*Ltd\.?|Private Limited|LLP|LLC|Inc\.?|Corp\.?|Limited|Co\.?)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const parts = clean.split(' ').filter(Boolean);
+    if (parts.length >= 3) {
+      return parts.slice(0, 2).map(w => w[0].toUpperCase()).join('') + ' ' + parts[2];
+    }
+    if (clean.length <= 14) return clean || 'Workspace';
+    if (parts.length === 2) return parts[0][0].toUpperCase() + '. ' + parts[1].slice(0, 10);
+    return clean.slice(0, 12);
+  },
+
   /* ---------------- topbar ---------------- */
   buildTopbar() {
     const u = this.state.user;
-    document.getElementById('org-chip').textContent = this.state.org.name;
-    document.getElementById('org-chip').title = u.role === 'super_admin'
-      ? 'Switch active organization'
-      : 'Current organization';
-    document.getElementById('org-chip').onclick = () => {
+    const orgChip = document.getElementById('org-chip');
+    const orgName = this.state.org.name || 'Workspace';
+    orgChip.innerHTML = `<span class="org-chip__full">${this.esc(orgName)}</span><span class="org-chip__short" aria-hidden="true">${this.esc(this.shortOrgLabel(orgName))}</span>`;
+    orgChip.setAttribute('aria-label', orgName);
+    orgChip.title = u.role === 'super_admin'
+      ? `${orgName} — Switch active organization`
+      : orgName;
+    orgChip.onclick = () => {
       if (u.role === 'super_admin') this.openOrganizationSwitcher();
     };
     document.getElementById('user-avatar').textContent = (u.name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
@@ -1084,6 +1123,17 @@ const Core = {
     this.routes.push({ pattern, handler });
   },
 
+  loadingHtml(label) {
+    const text = label ? `Loading ${this.esc(label)}…` : 'Loading workspace data…';
+    return `<div class="page-loading-box" role="status" aria-live="polite">
+      <div class="page-loading-msg"><span class="page-loading-spinner" aria-hidden="true"></span><span>${text}</span></div>
+      <div class="skel" style="width:42%"></div>
+      <div class="skel" style="width:94%;height:34px"></div>
+      <div class="skel" style="width:86%;height:34px"></div>
+      <div class="skel" style="width:70%;height:34px"></div>
+    </div>`;
+  },
+
   async render() {
     const hash = location.hash || '#/dashboard';
     const module = this.moduleForHash(hash);
@@ -1091,28 +1141,72 @@ const Core = {
       const fallback = this.defaultRoute();
       if (hash !== fallback) { location.hash = fallback; return; }
     }
+    const gen = ++this._routeGen;
+    if (this._routeAbort) { try { this._routeAbort.abort(); } catch (_) {} }
+    const controller = new AbortController();
+    this._routeAbort = controller;
+    const routeCtx = {
+      gen,
+      hash,
+      signal: controller.signal,
+      isActive: () => gen === this._routeGen && (location.hash || '#/dashboard') === hash
+    };
+
     this.buildSidebar(); // refresh active state
     this.updateTopbarContext(hash);
     const content = document.getElementById('content');
+    const cleanHash = hash.replace(/^#\//, '').split('?')[0];
 
-    for (const r of this.routes) {
-      const patParts = r.pattern.split('/').filter(Boolean);   // e.g. ['crm','leads']
-      if (hash === '#/dashboard') {
+    const showLoadingShell = (workspaceMod, titleLabel) => {
+      if (workspaceMod) {
+        content.innerHTML = this.workspaceShell(workspaceMod, this.loadingHtml(titleLabel), hash);
+        this.initWorkspaceTabNav();
+      } else {
+        content.innerHTML = `<div class="phead page-head"><div class="phead-copy"><h1>${this.esc(titleLabel || 'Dashboard')}</h1></div></div>${this.loadingHtml(titleLabel)}`;
+      }
+    };
+
+    const runMatchedRoute = async (route, params, workspaceMod, titleLabel) => {
+      showLoadingShell(workspaceMod, titleLabel);
+      const outlet = workspaceMod ? content.querySelector('.workspace-content') : content;
+      const originalContent = content;
+      try {
+        await route.handler(params, routeCtx);
+      } catch (e) {
+        if (this.isAbortError(e) || gen !== this._routeGen) return;
+        const target = (workspaceMod && originalContent.querySelector('.workspace-content')) || originalContent;
+        target.innerHTML = `<div class="card card-pad"><div class="empty-state">
+          <div class="big">${this.iconSvg('alert')}</div><h3>Could not load this page</h3>
+          <p>${this.esc(e.message)}</p>
+          <button class="btn btn-outline" style="margin-top:12px" onclick="Core.render()">Retry</button></div></div>`;
+      }
+      if (gen !== this._routeGen) return;
+      if (workspaceMod && !originalContent.querySelector('.workspace-shell')) {
+        const frag = document.createRange().createContextualFragment(this.workspaceShell(workspaceMod, '', hash));
+        const wsOutlet = frag.querySelector('.workspace-content');
+        while (originalContent.firstChild) wsOutlet.appendChild(originalContent.firstChild);
+        originalContent.appendChild(frag);
+        this.initWorkspaceTabNav();
+      } else if (workspaceMod && outlet && !originalContent.querySelector('.workspace-shell')) {
+        this.initWorkspaceTabNav();
+      }
+      const scroller = document.getElementById('app-scroll');
+      if (scroller) scroller.scrollTop = 0;
+      else window.scrollTo(0, 0);
+      if (window.MercioMotion) window.MercioMotion.animatePageEntrance(originalContent);
+    };
+
+    if (cleanHash === '' || cleanHash === 'dashboard') {
       const dashboardRoute = this.routes.find(r => r.pattern === 'dashboard');
       if (dashboardRoute) {
-        content.innerHTML = '<div class="skel" style="width:30%"></div><div class="skel"></div><div class="skel" style="width:70%"></div>';
-        try { await dashboardRoute.handler({}); }
-        catch (e) {
-          content.innerHTML = `<div class="card card-pad"><div class="empty-state"><div class="big">${this.iconSvg('alert')}</div><h3>Could not load this page</h3><p>${this.esc(e.message)}</p><button class="btn btn-outline" style="margin-top:12px" onclick="Core.render()">Retry</button></div></div>`;
-        }
-        const scroller = document.getElementById('app-scroll');
-        if (scroller) scroller.scrollTop = 0;
-        else window.scrollTo(0, 0);
-        if (window.MercioMotion) window.MercioMotion.animatePageEntrance(content);
+        await runMatchedRoute(dashboardRoute, {}, null, 'Dashboard');
         return;
       }
-      }
-      const hashParts = hash.replace(/^#\//, '').split('?')[0].split('/').filter(Boolean);
+    }
+
+    for (const r of this.routes) {
+      const patParts = r.pattern.split('/').filter(Boolean);
+      const hashParts = cleanHash.split('/').filter(Boolean);
       if (patParts.length !== hashParts.length) continue;
       const params = {};
       let ok = true;
@@ -1121,28 +1215,13 @@ const Core = {
         else if (patParts[i] !== hashParts[i]) { ok = false; break; }
       }
       if (!ok) continue;
-      content.innerHTML = '<div class="skel" style="width:30%"></div><div class="skel"></div><div class="skel" style="width:70%"></div>';
-      try { await r.handler(params); }
-      catch (e) {
-        content.innerHTML = `<div class="card card-pad"><div class="empty-state">
-          <div class="big">${this.iconSvg('alert')}</div><h3>Could not load this page</h3>
-          <p>${this.esc(e.message)}</p>
-          <button class="btn btn-outline" style="margin-top:12px" onclick="Core.render()">Retry</button></div></div>`;
-      }
       const workspaceModule = this.workspaceModuleForHash(hash);
-      if (workspaceModule) {
-        const frag = document.createRange().createContextualFragment(this.workspaceShell(workspaceModule, '', hash));
-        const outlet = frag.querySelector('.workspace-content');
-        while (content.firstChild) outlet.appendChild(content.firstChild);
-        content.appendChild(frag);
-        this.initWorkspaceTabNav();
-      }
-      const scroller = document.getElementById('app-scroll');
-      if (scroller) scroller.scrollTop = 0;
-      else window.scrollTo(0, 0);
-      if (window.MercioMotion) window.MercioMotion.animatePageEntrance(content);
+      const cfg = workspaceModule ? this.workspaceConfig(workspaceModule) : null;
+      const activeItem = cfg ? cfg.items.find(it => hash === it.path || hash.startsWith(it.path + '/')) : null;
+      await runMatchedRoute(r, params, workspaceModule, activeItem ? activeItem.label : (cfg ? cfg.label : cleanHash.split('/')[0]));
       return;
     }
+    if (gen !== this._routeGen) return;
     content.innerHTML = `<div class="card card-pad"><div class="empty-state">
       <div class="big">${this.iconSvg('grid')}</div><h3>Page not found</h3><p>The route <code>${this.esc(hash)}</code> does not exist.</p></div></div>`;
     if (window.MercioMotion) window.MercioMotion.animatePageEntrance(content);
@@ -1306,7 +1385,7 @@ const Core = {
 
   pageHead(title, sub, actionsHtml) {
     return `<div class="phead page-head">
-      <div class="phead-copy page-head-copy"><div class="crumbs"><span>Tech Defenders OS</span><i>/</i><b>${this.esc(title)}</b></div>
+      <div class="phead-copy page-head-copy"><div class="crumbs"><span>Tech Defenders One</span><i>/</i><b>${this.esc(title)}</b></div>
       <h1>${this.esc(title)}</h1>${sub ? `<p>${this.esc(sub)}</p>` : ''}</div>
       <div class="phead-actions page-actions">${actionsHtml || ''}</div>
     </div>`;
@@ -1340,6 +1419,24 @@ const Core = {
 
   /* ---------------- dialogs & unified right-side form drawers ---------------- */
   _drawerStack: [],
+
+  closeAllOverlays() {
+    if (this._routeAbort) { try { this._routeAbort.abort(); } catch (_) {} this._routeAbort = null; }
+    if (Array.isArray(this._drawerStack)) {
+      while (this._drawerStack.length) {
+        const entry = this._drawerStack.pop();
+        if (entry && typeof entry.cleanup === 'function') entry.cleanup();
+        entry?.backdrop?.remove?.();
+        entry?.el?.remove?.();
+      }
+    }
+    document.querySelectorAll('#modal-host .modal-backdrop').forEach(el => {
+      if (typeof el._cleanup === 'function') el._cleanup();
+      el.remove();
+    });
+    document.querySelectorAll('#drawer-host .drawer-backdrop, #drawer-host .drawer').forEach(el => el.remove());
+    document.body.classList.remove('drawer-open');
+  },
 
   closeModal() {
     const modals = document.querySelectorAll('#modal-host .modal-backdrop');
@@ -1472,6 +1569,9 @@ const Core = {
 
   /* ---------------- floating right-side drawer (Mercio 26px radius, multi-layer stack, dirty guard) ---------------- */
   openDrawer(opts) {
+    if (opts.routeGen != null && opts.routeGen !== this._routeGen) {
+      return { close: () => {}, requestClose: async () => {}, markClean: () => {}, el: document.createElement('div'), backdrop: document.createElement('div'), skipped: true };
+    }
     const host = document.getElementById('drawer-host') || document.body;
     const layer = this._drawerStack.length;
     const zBase = 140 + layer * 4;
@@ -1561,7 +1661,7 @@ const Core = {
       forceClose();
     };
 
-    const entry = { el: drawer, backdrop, forceClose, requestClose, markClean };
+    const entry = { el: drawer, backdrop, forceClose, requestClose, markClean, cleanup: () => document.removeEventListener('keydown', keyHandler) };
     this._drawerStack.push(entry);
 
     // Intercept Cancel / Close / × clicks in capture phase to honor dirty check before legacy .onclick handlers
@@ -1611,11 +1711,17 @@ const Core = {
     });
   },
 
-  /* generic form drawer (was formModal). fields: [{name,label,type,options,value,required,placeholder,half,min,max,section}] */
+  /* generic form drawer (was formModal). fields: [{name,label,type,options,value,required,placeholder,half,min,max,section,inputmode,autocomplete,pattern}] */
   formModal(opts) {
-    const fieldsHtml = opts.fields.map(f => {
+    const renderField = f => {
       if (f.type === 'section') {
         return `<div class="form-section-head">${this.esc(f.label)}</div>`;
+      }
+      if (f.type === 'collapsible-start') {
+        return `<details class="form-collapse" ${f.open ? 'open' : ''} style="grid-column:1/-1"><summary>${this.esc(f.label)}</summary><div class="grid-2 form-collapse-grid">`;
+      }
+      if (f.type === 'collapsible-end') {
+        return `</div></details>`;
       }
       const val = f.value != null ? f.value : '';
       const req = f.required ? 'required' : '';
@@ -1624,15 +1730,24 @@ const Core = {
         input = `<select name="${f.name}" ${req}>${(f.options || [])
           .map(o => `<option value="${this.esc(o.value)}" ${String(o.value) === String(val) ? 'selected' : ''}>${this.esc(o.label)}</option>`).join('')}</select>`;
       } else if (f.type === 'textarea') {
-        input = `<textarea name="${f.name}" rows="3" ${req} placeholder="${f.placeholder || ''}">${this.esc(val)}</textarea>`;
+        input = `<textarea name="${f.name}" rows="${f.rows || 3}" ${req} placeholder="${this.esc(f.placeholder || '')}">${this.esc(val)}</textarea>`;
       } else if (f.type === 'checkbox') {
         return `<label class="check" style="${f.half ? 'min-height:44px;margin-top:22px' : 'grid-column:1/-1'}"><input type="checkbox" name="${f.name}" ${val ? 'checked' : ''}> ${this.esc(f.label)}</label>`;
       } else {
-        input = `<input type="${f.type || 'text'}" name="${f.name}" value="${this.esc(val)}" ${req} placeholder="${f.placeholder || ''}" ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''}>`;
+        const extraAttrs = [
+          f.step ? `step="${this.esc(f.step)}"` : '',
+          f.min != null ? `min="${this.esc(f.min)}"` : '',
+          f.max != null ? `max="${this.esc(f.max)}"` : '',
+          f.inputmode ? `inputmode="${this.esc(f.inputmode)}"` : '',
+          f.autocomplete ? `autocomplete="${this.esc(f.autocomplete)}"` : '',
+          f.pattern ? `pattern="${this.esc(f.pattern)}"` : ''
+        ].filter(Boolean).join(' ');
+        input = `<input type="${f.type || 'text'}" name="${f.name}" value="${this.esc(val)}" ${req} placeholder="${this.esc(f.placeholder || '')}" ${extraAttrs}>`;
       }
       return `<label class="field" ${f.half ? '' : 'style="grid-column:1/-1"'}>
         <span>${this.esc(f.label)}</span>${input}</label>`;
-    }).join('');
+    };
+    const fieldsHtml = opts.fields.map(renderField).join('');
 
     const attachmentsHtml = (opts.attachments && window.Core.Attachments)
       ? `<div id="fm-attachments" style="grid-column:1/-1">${window.Core.Attachments.sectionHtml({
@@ -1663,7 +1778,7 @@ const Core = {
       const fd = new FormData(e.target);
       const values = {};
       for (const f of opts.fields) {
-        if (f.type === 'section') continue;
+        if (f.type === 'section' || f.type === 'collapsible-start' || f.type === 'collapsible-end') continue;
         if (f.type === 'checkbox') { values[f.name] = fd.get(f.name) === 'on'; continue; }
         let v = fd.get(f.name);
         if (f.type === 'number') v = v === '' || v == null ? null : Number(v);

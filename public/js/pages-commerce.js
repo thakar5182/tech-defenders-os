@@ -130,14 +130,44 @@ Pages._computeClientDoc = function (lines, orgStateCode, posStateCode, opts = {}
   };
 };
 
-Pages.openQuotationDrawer = async function (id, viaRoute) {
+Pages.openQuotationDrawer = async function (id, viaRoute, routeCtx) {
   const isNew = !id || id === 'new';
   if (isNew && !Core.can('sales', 'create')) return toast('Permission denied', 'Cannot create quotation', 'error');
-  const [custD, prodD, existingRes] = await Promise.all([
-    Core.get('/crm/customers'),
-    Core.get('/inventory/products').catch(() => ({ products: [] })),
-    !isNew ? Core.get('/sales/quotations/' + id) : Promise.resolve(null)
-  ]);
+  const reqGen = routeCtx ? routeCtx.gen : Core._routeGen;
+  const reqHash = location.hash || '#/dashboard';
+  if (Pages._qOpenAbort) { try { Pages._qOpenAbort.abort(); } catch (_) {} }
+  const controller = new AbortController();
+  Pages._qOpenAbort = controller;
+  const isStale = () => controller.signal.aborted || reqGen !== Core._routeGen || (viaRoute && (location.hash || '#/dashboard') !== reqHash);
+  const onParentAbort = () => { try { controller.abort(); } catch (_) {} };
+  if (routeCtx && routeCtx.signal) {
+    if (routeCtx.signal.aborted) return;
+    routeCtx.signal.addEventListener('abort', onParentAbort, { once: true });
+  } else if (Core._routeAbort && Core._routeAbort.signal) {
+    Core._routeAbort.signal.addEventListener('abort', onParentAbort, { once: true });
+  }
+
+  let custD, prodD, existingRes;
+  try {
+    [custD, prodD, existingRes] = await Promise.all([
+      Core.get('/crm/customers', { signal: controller.signal }),
+      Core.get('/inventory/products', { signal: controller.signal }).catch(e => {
+        if (Core.isAbortError(e)) throw e;
+        return { products: [] };
+      }),
+      !isNew ? Core.get('/sales/quotations/' + id, { signal: controller.signal }) : Promise.resolve(null)
+    ]);
+  } catch (e) {
+    if (Core.isAbortError(e) || isStale()) return;
+    toast('Failed to load quotation', e.message || 'Please try again', 'error');
+    return;
+  } finally {
+    if (Pages._qOpenAbort === controller) Pages._qOpenAbort = null;
+    if (routeCtx && routeCtx.signal) routeCtx.signal.removeEventListener('abort', onParentAbort);
+    else if (Core._routeAbort && Core._routeAbort.signal) Core._routeAbort.signal.removeEventListener('abort', onParentAbort);
+  }
+  if (isStale()) return;
+
   const existing = existingRes ? existingRes.quotation : null;
   const customers = custD.customers || [];
   const products = prodD.products || [];
@@ -155,10 +185,13 @@ Pages.openQuotationDrawer = async function (id, viaRoute) {
   const today = new Date().toISOString().slice(0, 10);
   const plus15 = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
   const orgState = Core.state.org?.stateCode || '24';
-  const defCust = customers.find(c => c.id === existing?.customerId) || customers[0];
+  const explicitCustomerId = existing?.customerId || (customers.length === 1 ? customers[0].id : '');
+  const defCust = explicitCustomerId ? customers.find(c => c.id === explicitCustomerId) : null;
   const initPos = existing?.placeOfSupply || defCust?.stateCode || orgState;
   const statesObj = window.DocTemplates?.STATES || { '24': 'Gujarat', '27': 'Maharashtra', '07': 'Delhi', '29': 'Karnataka', '33': 'Tamil Nadu' };
   const stateOptions = (sel) => Object.entries(statesObj).map(([k, v]) => `<option value="${k}" ${String(k) === String(sel).padStart(2, '0') ? 'selected' : ''}>${Core.esc(v)} (${k})</option>`).join('');
+  const customerOptions = (customers.length > 1 && !existing?.customerId ? '<option value="">Select a customer...</option>' : '') +
+    customers.map(c => `<option value="${c.id}" ${explicitCustomerId === c.id ? 'selected' : ''}>${Core.esc(c.name)} (${Core.esc(c.stateCode || '-')})</option>`).join('');
 
   const bodyHtml = `
     <div class="doc-drawer-tabs" role="tablist">
@@ -170,7 +203,7 @@ Pages.openQuotationDrawer = async function (id, viaRoute) {
         <div class="manual-entry-callout"><b>Commercial Quotation (Not a Tax Invoice)</b><span>Enter items or pick from catalog, set validity and scope of work, then preview A4 before saving or downloading PDF.</span></div>
         <div class="grid-3 document-meta">
           <label class="field"><span>Customer *</span>
-            <select id="q-cust" name="customerId" required>${customers.map(c => `<option value="${c.id}" ${existing?.customerId === c.id ? 'selected' : ''}>${Core.esc(c.name)} (${Core.esc(c.stateCode || '-')})</option>`).join('')}</select>
+            <select id="q-cust" name="customerId" required>${customerOptions}</select>
           </label>
           <label class="field"><span>Issue date *</span><input type="date" id="q-date" name="date" required value="${existing?.date || today}"></label>
           <label class="field"><span>Valid until</span><input type="date" id="q-valid" name="validUntil" value="${existing?.validUntil || plus15}"></label>
@@ -248,11 +281,13 @@ Pages.openQuotationDrawer = async function (id, viaRoute) {
 
   const drawer = Core.openDrawer({
     title: existing ? `Edit Quotation · ${existing.number}` : 'New Commercial Quotation',
-    subtitle: 'Tech Defenders · Right-Side Executive Workspace',
+    subtitle: 'Commercial estimate & GST preview',
+    routeGen: reqGen,
     size: 'xl',
     body: bodyHtml,
     footer: footerHtml
   });
+  if (drawer.skipped) return;
 
   const buildPayload = () => {
     const validLines = Pages._qLines.filter(l => l.name.trim() && Number(l.qty) > 0)
@@ -336,6 +371,11 @@ Pages.openQuotationDrawer = async function (id, viaRoute) {
 
   const persist = async (closeAfter) => {
     const payload = buildPayload();
+    if (!payload.customerId) {
+      switchTab('edit');
+      drawer.el.querySelector('#q-cust')?.focus();
+      return toast('Select customer', 'Please choose a customer before saving this quotation', 'warning');
+    }
     if (!payload.lines.length) {
       switchTab('edit');
       return toast('Check lines', 'Enter description and quantity > 0 for at least one item', 'warning');
@@ -400,9 +440,10 @@ Pages.openQuotationDrawer = async function (id, viaRoute) {
 };
 
 /* Deep-link fallback for #/sales/quotations/new and #/sales/quotations/:id */
-Core.route('sales/quotations/:id', async p => {
+Core.route('sales/quotations/:id', async (p, routeCtx) => {
   await Pages.renderQuotationsList();
-  Pages.openQuotationDrawer(p.id, true);
+  if (routeCtx && !routeCtx.isActive()) return;
+  Pages.openQuotationDrawer(p.id, true, routeCtx);
 });
 
 Pages.addSalesLine = function (kind) {

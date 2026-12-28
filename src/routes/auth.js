@@ -250,6 +250,10 @@ router.post('/register/verify-otp', (req, res) => res.status(403).json({ error: 
 router.post('/login/request-otp', (req, res) => res.status(403).json({ error: 'Email OTP sign-in is disabled. Use your email and password.' }));
 router.post('/login/verify-otp', (req, res) => res.status(403).json({ error: 'Email OTP sign-in is disabled. Use your email and password.' }));
 
+router.get('/session', (req, res) => {
+  res.json({ authenticated: Boolean(req.user && req.org) });
+});
+
 router.get('/me', requireAuth, (req, res) => {
   const { permsForRole, effectiveAppAccess, effectiveDashboardWidgets } = require('../util');
   res.json({

@@ -30,10 +30,11 @@
     });
   }
 
-  // Redirect if already authenticated
-  fetch('/api/auth/me', { credentials: 'include' })
-    .then((res) => {
-      if (res.ok) window.location.replace('/app.html');
+  // Redirect if already authenticated (uses /session to avoid expected 401 console error)
+  fetch('/api/auth/session', { credentials: 'include' })
+    .then((res) => res.ok ? res.json() : null)
+    .then((data) => {
+      if (data && data.authenticated) window.location.replace('/app.html');
     })
     .catch(() => {});
 

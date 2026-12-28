@@ -81,7 +81,7 @@ window.Pages = window.Pages || {};
     if (['sent', 'accepted'].includes(msg.status)) return '<span title="Accepted by provider">&#10003;</span>';
     if (msg.status === 'failed') return '<span class="wa-tick-fail" title="Failed">!</span>';
     if (msg.status === 'opened_in_whatsapp') return '<span title="Handed off to WhatsApp Web by the user">&#8599;</span>';
-    if (msg.status === 'prepared') return '<span class="wa-tick-prepared" title="Prepared inside Tech Defenders OS — not sent externally">prepared</span>';
+    if (msg.status === 'prepared') return '<span class="wa-tick-prepared" title="Prepared inside Tech Defenders One — not sent externally">prepared</span>';
     if (msg.status === 'draft') return '<span title="Draft">draft</span>';
     return '';
   }
@@ -115,7 +115,7 @@ window.Pages = window.Pages || {};
       ${Core.kpi('Contacts', kpis.contacts || 0, 'Synced with CRM (deduplicated)')}
       ${Core.kpi('Unread Inbound', kpis.unread || 0, 'Messages received via webhook')}
       ${Core.kpi('Reminders Due', kpis.remindersDue || 0, `${kpis.remindersPending || 0} pending total`)}
-      ${Core.kpi('Cloud API', configured ? 'Configured' : 'Not Configured', configured ? 'Official Meta Graph API' : 'Prepare in OS · no provider connected')}
+      ${Core.kpi('Cloud API', configured ? 'Configured' : 'Not set up', configured ? 'Official Meta Graph API' : 'Prepare in app · no provider connected')}
     </div>`;
   }
 
@@ -221,7 +221,7 @@ window.Pages = window.Pages || {};
         Core.get('/whatsapp/conversations')
       ]);
     } catch (e) {
-      content.innerHTML = `${Core.pageHead('WhatsApp Workspace', 'Embedded workspace inside Tech Defenders OS')}
+      content.innerHTML = `${Core.pageHead('WhatsApp Workspace', 'Embedded workspace inside Tech Defenders One')}
         <div class="card card-pad"><div class="wa-empty"><b>Could not load WhatsApp workspace</b><p>${esc(e.message)}</p></div></div>`;
       return;
     }
@@ -236,7 +236,7 @@ window.Pages = window.Pages || {};
       WA.activeContact = WA.conversations.find(c => c.phone === WA.activePhone) || null;
     }
 
-    content.innerHTML = `${Core.pageHead('WhatsApp Workspace', 'Embedded WhatsApp workspace · All activity stays inside Tech Defenders OS',
+    content.innerHTML = `${Core.pageHead('WhatsApp Workspace', 'Embedded WhatsApp workspace · All activity stays inside Tech Defenders One',
       `${waCanSend() ? `<button class="btn btn-outline" id="wa-new-contact-btn" onclick="Pages.waOpenNewContactDrawer()">+ Contact</button>
        <button class="btn btn-outline" id="wa-new-reminder-btn" onclick="Pages.waOpenReminderDrawer({phone: '${esc(WA.activePhone)}'})">+ Reminder</button>` : ''}
        <a class="btn btn-outline" href="#/whatsapp/web">Connection Centre</a>`)}
@@ -374,7 +374,7 @@ window.Pages = window.Pages || {};
 
   function paintEmptyThread() {
     const tp = document.getElementById('wa-thread-pane');
-    if (tp) tp.innerHTML = `<div class="wa-empty"><h3>Select a conversation</h3><p>Pick a CRM-synced contact on the left to see message history, contact details, open tickets and activity. Messages you prepare stay inside Tech Defenders OS; official Cloud API sending becomes available when a provider is configured.</p><a class="btn btn-outline" href="#/whatsapp/web">Open Connection Centre</a></div>`;
+    if (tp) tp.innerHTML = `<div class="wa-empty"><h3>Select a conversation</h3><p>Pick a CRM-synced contact on the left to see message history, contact details, open tickets and activity. Messages you prepare stay inside Tech Defenders One; official Cloud API sending becomes available when a provider is configured.</p><a class="btn btn-outline" href="#/whatsapp/web">Open Connection Centre</a></div>`;
   }
 
   async function loadThread(phone) {
@@ -448,7 +448,7 @@ window.Pages = window.Pages || {};
       : '';
     host.innerHTML = `<div class="wa-prepared-card" id="wa-prepared-card">
       <div class="wa-prepared-copy">
-        <b>Prepared inside Tech Defenders OS — not sent yet</b>
+        <b>Prepared inside Tech Defenders One — not sent yet</b>
         <small>Copy the text, attach the file in WhatsApp on your device, or explicitly hand this message off to official WhatsApp Web${att ? ' (attach the downloaded file there)' : ''}.</small>
       </div>
       <div class="wa-prepared-actions">
@@ -511,7 +511,7 @@ window.Pages = window.Pages || {};
     } else if (WA.sendMode === 'note') {
       el.textContent = 'Internal CRM note only — saved to the timeline and never sent to the customer.';
     } else {
-      el.textContent = 'Prepared and logged inside Tech Defenders OS only. Nothing is sent or opened externally automatically.';
+      el.textContent = 'Prepared and logged inside Tech Defenders One only. Nothing is sent or opened externally automatically.';
     }
   }
 
@@ -541,7 +541,7 @@ window.Pages = window.Pages || {};
             <button type="button" class="btn btn-ghost btn-sm" id="wa-share-clear">Dismiss</button>
           </div>
         </div>
-        <div class="wa-share-banner-note">Stays inside Tech Defenders OS — prepare, log, then optionally hand off to WhatsApp Web from the prepared card.</div>
+        <div class="wa-share-banner-note">Stays inside Tech Defenders One — prepare, log, then optionally hand off to WhatsApp Web from the prepared card.</div>
         <div class="wa-share-banner-row">
           <select id="wa-share-pick" style="height:34px;border-radius:99px;font-size:12px;max-width:240px" aria-label="Choose WhatsApp contact">
             <option value="">Pick contact...</option>
@@ -1014,14 +1014,14 @@ window.Pages = window.Pages || {};
     const configured = Boolean(s.configured);
     const convsList = (convs.conversations || []).filter(c => !c.archived && c.phone);
 
-    content.innerHTML = `${Core.pageHead('WhatsApp Connection Centre', 'How WhatsApp connects to Tech Defenders OS — nothing here bypasses WhatsApp security',
+    content.innerHTML = `${Core.pageHead('WhatsApp Connection Centre', 'How WhatsApp connects to Tech Defenders One — nothing here bypasses WhatsApp security',
       `<a class="btn btn-wa" href="#/whatsapp/inbox">Open Chat Workspace</a>
        <a class="btn btn-outline" href="#/whatsapp/settings">Cloud API Settings</a>`)}
       <div class="wa-connect-grid">
         <div class="card card-pad wa-connect-card">
           <div class="wa-connect-head">
             <h3 style="margin:0">Official WhatsApp Business Cloud API</h3>
-            <span class="badge ${configured ? 'wa-badge-ok' : 'wa-badge-warn'}">${configured ? 'Configured' : 'Not Configured'}</span>
+            <span class="badge ${configured ? 'wa-badge-ok' : 'wa-badge-warn'}">${configured ? 'Configured' : 'Not set up'}</span>
           </div>
           <p class="muted" style="font-size:12.5px;margin-top:6px">${configured
             ? `Provider: Meta Graph ${esc(s.graphVersion || '')} · Phone Number ID ${esc(s.phoneNumberId || '')}. Inbound messages, delivery receipts and read statuses arrive through the signed webhook.`
@@ -1043,8 +1043,8 @@ window.Pages = window.Pages || {};
             <span class="badge wa-badge-warn">Blocked by WhatsApp</span>
           </div>
           <p style="font-size:12.5px;margin-top:6px">Investigated on 2026-12-18: <code>https://web.whatsapp.com/</code> responds <b>HTTP 200</b> with the security header
-            <code>Content-Security-Policy: … frame-ancestors https://*.whatsapp.com https://whatsapp.com;</code>. This directive forbids any third-party site (including Tech Defenders OS) from framing WhatsApp Web.</p>
-          <p style="font-size:12.5px">Tech Defenders OS does <b>not</b> bypass, proxy, strip or tunnel these protections, and never scrapes WhatsApp Web or accesses browser session cookies. Instead, the embedded workspace, the official Cloud API and this Connection Centre provide the compliant integration.</p>
+            <code>Content-Security-Policy: … frame-ancestors https://*.whatsapp.com https://whatsapp.com;</code>. This directive forbids any third-party site (including Tech Defenders One) from framing WhatsApp Web.</p>
+          <p style="font-size:12.5px">Tech Defenders One does <b>not</b> bypass, proxy, strip or tunnel these protections, and never scrapes WhatsApp Web or accesses browser session cookies. Instead, the embedded workspace, the official Cloud API and this Connection Centre provide the compliant integration.</p>
           <div class="wa-kv"><span>QR / linked-device connection</span><b>Not available — no authorized third-party QR provider is configured</b></div>
         </div>
 
@@ -1062,7 +1062,7 @@ window.Pages = window.Pages || {};
           <label class="form-label">Phone Number (with country code, e.g. 9198...)</label>
           <input id="wa-web-phone" placeholder="919825011223" style="width:100%;margin-bottom:10px">
           <label class="form-label">Prepared Message</label>
-          <textarea id="wa-web-msg" rows="4" placeholder="Hello, sharing an update from Tech Defenders OS..." style="width:100%;margin-bottom:12px"></textarea>
+          <textarea id="wa-web-msg" rows="4" placeholder="Hello, sharing an update from Tech Defenders One..." style="width:100%;margin-bottom:12px"></textarea>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn btn-wa" id="wa-web-compose-btn">Open in Workspace Composer</button>
             <button type="button" class="btn btn-outline" id="wa-web-copy">Copy Message</button>
@@ -1072,9 +1072,9 @@ window.Pages = window.Pages || {};
         <div class="card card-pad wa-connect-card wa-connect-external">
           <div class="wa-connect-head">
             <h3 style="margin:0">Optional External Launch</h3>
-            <span class="badge">Leaves Tech Defenders OS</span>
+            <span class="badge">Leaves Tech Defenders One</span>
           </div>
-          <p class="muted" style="font-size:12.5px;margin-top:6px">Only opens if you explicitly click a button below. Tech Defenders OS never launches WhatsApp automatically, keeps your sidebar and workspace otherwise, and cannot track whether a message was actually sent there.</p>
+          <p class="muted" style="font-size:12.5px;margin-top:6px">Only opens if you explicitly click a button below. Tech Defenders One never launches WhatsApp automatically, keeps your sidebar and workspace otherwise, and cannot track whether a message was actually sent there.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn btn-outline" id="wa-ext-open">Open official WhatsApp Web in a new window (optional) &#8599;</button>
             <button type="button" class="btn btn-ghost" id="wa-ext-send">Start chat externally with above phone &amp; text &#8599;</button>
@@ -1431,7 +1431,7 @@ window.Pages = window.Pages || {};
         <div class="card card-pad">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
             <h3 style="margin:0">Meta WhatsApp Cloud API</h3>
-            <span class="badge ${s.configured ? 'wa-badge-ok' : 'wa-badge-warn'}">${s.configured ? 'Configured' : 'Not Configured'}</span>
+            <span class="badge ${s.configured ? 'wa-badge-ok' : 'wa-badge-warn'}">${s.configured ? 'Configured' : 'Not set up'}</span>
           </div>
           <p class="muted" style="font-size:12.5px;margin-top:0">Encryption key source: <b>${esc(s.encryptionKeySource)}</b> · Secrets are stored with AES-256-GCM and never returned in plaintext to the browser.</p>
           ${s.missing && s.missing.length ? `<div class="wa-notice" style="margin-bottom:12px"><b>Missing required credentials:</b> ${esc(s.missing.join(', '))}</div>` : ''}

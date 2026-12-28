@@ -282,19 +282,20 @@
   box-shadow: 0 10px 26px rgba(28, 23, 12, .07), var(--glass-inset);
 }
 
-/* Line-by-line hero headline reveal */
+/* Hero headline stays immediately legible on initial paint (no blank opacity:0 delay) */
 .js .landing .hero-copy > .hero-title { animation: none; }
 .js .landing .hero-title .line {
   padding-bottom: .1em;
   margin-bottom: -.055em;
-  animation: lineReveal 1.05s var(--ease) both;
+  opacity: 1;
+  animation: lineSettle .6s var(--ease) both;
 }
-.js .landing .hero-title .line:nth-child(1) { animation-delay: .14s; }
-.js .landing .hero-title .line:nth-child(2) { animation-delay: .26s; }
-.js .landing .hero-title .line:nth-child(3) { animation-delay: .38s; }
-@keyframes lineReveal {
-  from { opacity: 0; transform: translateY(.38em); clip-path: inset(-5% -5% 112% -5%); }
-  to { opacity: 1; transform: none; clip-path: inset(-20% -8% -24% -8%); }
+.js .landing .hero-title .line:nth-child(1) { animation-delay: 0s; }
+.js .landing .hero-title .line:nth-child(2) { animation-delay: .06s; }
+.js .landing .hero-title .line:nth-child(3) { animation-delay: .12s; }
+@keyframes lineSettle {
+  from { opacity: 1; transform: translateY(.16em); }
+  to { opacity: 1; transform: none; }
 }
 .landing .hero-title .serif {
   color: var(--gold-deep);

@@ -1,6 +1,6 @@
 {
-  "name": "Tech Defenders Business OS",
-  "short_name": "TD OS",
+  "name": "Tech Defenders One",
+  "short_name": "TD One",
   "description": "Secure business operations, finance, workforce and customer service.",
   "start_url": "/app.html#/dashboard",
   "scope": "/",
