@@ -55,6 +55,7 @@ const COLLECTIONS = [
   ,'whatsappAccounts', 'whatsappMessages', 'whatsappTemplates', 'whatsappReminders', 'whatsappPreferences', 'whatsappSharePersist'
   ,'whatsappConversationMeta'
   ,'syncChanges', 'syncOperations', 'syncConflicts', 'idempotencyKeys'
+  ,'platformLocalization', 'exchangeRates', 'countryConfigHistory'
 ];
 
 const db = {};

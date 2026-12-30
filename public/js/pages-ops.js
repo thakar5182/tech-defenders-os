@@ -988,7 +988,7 @@ Core.route('admin/platform', async () => {
   }, {});
   document.getElementById('content').innerHTML = `
     ${Core.pageHead('Platform Control', 'Every organization, every account and every user dashboard in one live control centre',
-      '<div class="actions-cell"><button class="btn btn-outline" onclick="Core.openOrganizationSwitcher()">Switch Organization</button><button class="btn btn-gold" onclick="Pages.openGlobalUserForm()">+ Add Account</button></div>')}
+      '<div class="actions-cell"><button class="btn btn-outline" onclick="location.hash=\'#/admin/localization\'">Global Localization</button><button class="btn btn-outline" onclick="Core.openOrganizationSwitcher()">Switch Organization</button><button class="btn btn-outline" onclick="Pages.openCreateOrgModal()">+ Create Organization</button><button class="btn btn-gold" onclick="Pages.openGlobalUserForm()">+ Add Account</button></div>')}
     <div class="super-admin-banner">
       <img src="/assets/tech-defenders-logo.webp" alt="Tech Defenders logo">
       <div><span class="eyebrow">PLATFORM OWNER ACCESS</span><h2>All organizations. One protected control plane.</h2>
@@ -1006,7 +1006,7 @@ Core.route('admin/platform', async () => {
     <div class="section-title"><div><h2>Organizations</h2><p>Open a workspace to see its complete CRM/ERP data.</p></div></div>
     <div class="org-grid">
       ${data.organizations.map(org => `<article class="card org-card ${org.id === data.activeOrgId ? 'active' : ''}">
-        <div class="org-card-head"><div><span class="eyebrow">ORGANIZATION</span><h3>${Core.esc(org.name)}</h3></div>
+        <div class="org-card-head"><div><span class="eyebrow">ORGANIZATION · ${Core.esc(org.countryCode || 'IN')} · ${Core.esc(org.currencyCode || org.currency || 'INR')}</span><h3>${Core.esc(org.name)}</h3></div>
           <span class="badge ${org.id === data.activeOrgId ? 'b-gold' : 'b-neutral'}">${org.id === data.activeOrgId ? 'Active' : 'Available'}</span></div>
         <p>${Core.esc(org.legalName || '')}</p>
         <div class="org-stats"><span><b>${org.counts.users}</b> users</span><span><b>${org.counts.customers}</b> customers</span><span><b>${org.counts.invoices}</b> invoices</span></div>
@@ -1418,38 +1418,65 @@ Pages.deleteUser = async id => {
 /* ================= ADMIN - SETTINGS ================= */
 Core.route('admin/settings', async () => {
   const org = Core.state.org;
-  const accessData = await Core.get('/admin/access-control');
+  const orgLoc = Core.state.localization || {};
+  const [accessData, countries, currencies, languages] = await Promise.all([
+    Core.get('/admin/access-control'),
+    LocalizationUI.ensureCountries(),
+    LocalizationUI.ensureCurrencies(),
+    LocalizationUI.ensureLanguages()
+  ]);
+  const isIndia = (org.countryCode || orgLoc.countryCode || 'IN') === 'IN';
   Pages._accessData = accessData;
   Pages._accessUserId = Pages._accessUserId && accessData.users.some(user => user.id === Pages._accessUserId)
     ? Pages._accessUserId : accessData.users[0]?.id;
   document.getElementById('content').innerHTML = `
-    ${Core.pageHead('Company Settings', 'Organization profile, security and per-user section visibility')}
+    ${Core.pageHead('Company Settings', 'Organization profile, global localization, security and per-user section visibility')}
     <div class="card card-pad">
       <form id="settings-form">
+        <div class="loc-banner">
+          <b>Localization Active:</b> ${Core.esc(orgLoc.countryFlag || '')} ${Core.esc(orgLoc.countryName || org.countryCode || 'India')} · Currency: <b>${Core.esc(org.currencyCode || org.currency || 'INR')}</b> · Language: <b>${Core.esc((org.languageCode || 'en').toUpperCase())}</b> (${Core.esc((orgLoc.languageDir || 'ltr').toUpperCase())}) · Time zone: <b>${Core.esc(org.timezone || 'UTC')}</b>.
+          Changing country or currency never alters historical invoices or tax records.
+        </div>
         <div class="grid-3">
           <label class="field"><span>Company name</span><input name="name" value="${Core.esc(org.name)}"></label>
           <label class="field"><span>Legal name</span><input name="legalName" value="${Core.esc(org.legalName || '')}"></label>
           <label class="field"><span>Tagline</span><input name="tagline" value="${Core.esc(org.tagline || 'Protecting Your Digital Future')}"></label>
-          <label class="field"><span>GSTIN</span><input name="gstin" value="${Core.esc(org.gstin || '')}"></label>
-          <label class="field"><span>PAN</span><input name="pan" value="${Core.esc(org.pan || '')}"></label>
+          <label class="field"><span>Country (ISO 3166-1)</span>
+            ${LocalizationUI.countrySelectHtml({ id: 'set-country', name: 'countryCode', countries, value: org.countryCode || orgLoc.countryCode || 'IN' })}
+          </label>
+          <label class="field"><span>Currency (ISO 4217)</span>
+            <select name="currencyCode">
+              ${currencies.map(c => `<option value="${Core.esc(c.code)}" ${c.code === (org.currencyCode || org.currency || 'INR') ? 'selected' : ''}>${Core.esc(c.code + ' — ' + c.name + ' (' + c.symbol + ')')}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field"><span>Language (UI chrome)</span>
+            <select name="languageCode">
+              ${languages.map(l => `<option value="${Core.esc(l.code)}" ${l.code === (org.languageCode || orgLoc.languageCode || 'en') ? 'selected' : ''}>${Core.esc(l.name + ' (' + l.nativeName + ')')}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field"><span>Time zone (IANA)</span><input name="timezone" value="${Core.esc(org.timezone || orgLoc.timezone || 'Asia/Kolkata')}"></label>
           <label class="field"><span>Email</span><input name="email" value="${Core.esc(org.email || '')}"></label>
-          <label class="field"><span>Phone</span><input name="phone" value="${Core.esc(org.phone || '')}"></label>
-          <label class="field"><span>Website</span><input name="website" value="${Core.esc(org.website || '')}" placeholder="https://techdefenders.in"></label>
-          <label class="field"><span>State code (GST)</span><input name="stateCode" value="${Core.esc(org.stateCode)}"></label>
+          <label class="field"><span>Phone (E.164 international)</span>
+            ${LocalizationUI.phoneInputHtml({ id: 'set-phone', name: 'phone', countries, countryCode: org.countryCode || orgLoc.countryCode || 'IN', value: org.phone || '' })}
+          </label>
+          <label class="field"><span>Website</span><input name="website" value="${Core.esc(org.website || '')}" placeholder="https://example.com"></label>
           <label class="field"><span>Financial year start</span><input type="date" name="financialYearStart" value="${Core.esc(org.financialYearStart)}"></label>
-          <label class="field"><span>MSME / UDYAM No.</span><input name="msmeNo" value="${Core.esc(org.msmeNo || '')}"></label>
-          <label class="field"><span>UPI ID (invoice payment)</span><input name="upiId" value="${Core.esc(org.upiId || '')}" placeholder="name@bank"></label>
+          <label class="field"><span>${isIndia ? 'GSTIN' : 'Tax / VAT Registration No.'}</span><input name="gstin" value="${Core.esc(org.gstin || '')}"></label>
+          <label class="field"><span>${isIndia ? 'PAN' : 'Business Registration No.'}</span><input name="pan" value="${Core.esc(org.pan || org.registrationNumber || '')}"></label>
+          <label class="field"><span>${isIndia ? 'State code (GST)' : 'Region / State code'}</span><input name="stateCode" value="${Core.esc(org.stateCode || '')}"></label>
+          <label class="field"><span>${isIndia ? 'MSME / UDYAM No.' : 'Additional ID'}</span><input name="msmeNo" value="${Core.esc(org.msmeNo || '')}"></label>
+          <label class="field"><span>${isIndia ? 'UPI ID (invoice payment)' : 'Payment Reference / Routing'}</span><input name="upiId" value="${Core.esc(org.upiId || '')}" placeholder="${isIndia ? 'name@bank' : 'IBAN / ACH / Routing'}"></label>
           <label class="field"><span>Bank name</span><input name="bankName" value="${Core.esc(org.bankName || '')}"></label>
           <label class="field"><span>Bank account no.</span><input name="bankAccountNo" value="${Core.esc(org.bankAccountNo || '')}"></label>
-          <label class="field"><span>Bank IFSC</span><input name="bankIfsc" value="${Core.esc(org.bankIfsc || '')}"></label>
+          <label class="field"><span>${isIndia ? 'Bank IFSC' : 'SWIFT / BIC / Routing'}</span><input name="bankIfsc" value="${Core.esc(org.bankIfsc || '')}"></label>
           <label class="field"><span>Company logo (PNG/JPG/WebP)</span><input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
-          <label class="field"><span>UPI QR code (PNG/JPG/WebP)</span><input name="upiQrFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label class="field"><span>${isIndia ? 'UPI QR code' : 'Payment QR code'} (PNG/JPG/WebP)</span><input name="upiQrFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
           <label class="field"><span>Address line</span><input name="line1" value="${Core.esc(org.address?.line1 || '')}"></label>
           <label class="field"><span>City</span><input name="city" value="${Core.esc(org.address?.city || '')}"></label>
-          <label class="field"><span>State</span><input name="state" value="${Core.esc(org.address?.state || '')}"></label>
-          <label class="field"><span>PIN code</span><input name="pincode" value="${Core.esc(org.address?.pincode || '')}"></label>
+          <label class="field"><span>State / Province / Region</span><input name="state" value="${Core.esc(org.address?.region || org.address?.state || '')}"></label>
+          <label class="field"><span>${isIndia ? 'PIN code' : 'Postal / ZIP code'}</span><input name="pincode" value="${Core.esc(org.address?.postalCode || org.address?.pincode || '')}"></label>
         </div>
-        <label class="field" style="margin-top:6px;margin-bottom:4px"><span>Default invoice terms and conditions</span><textarea name="invoiceTerms" rows="3" placeholder="Subject to local jurisdiction. Goods once sold will not be taken back.">${Core.esc(org.invoiceTerms || '')}</textarea></label>
+        <label class="field" style="margin-top:6px;margin-bottom:4px"><span>Default invoice terms and conditions</span><textarea name="invoiceTerms" rows="3" placeholder="Subject to local jurisdiction.">${Core.esc(org.invoiceTerms || '')}</textarea></label>
         <label class="check" style="margin:4px 0 8px"><input type="checkbox" name="allowNegativeStock" ${org.allowNegativeStock ? 'checked' : ''}> Allow negative stock (disable stock blocking)</label>
         <button class="btn btn-gold" type="submit">Save Settings</button>
       </form>
@@ -1470,6 +1497,8 @@ Core.route('admin/settings', async () => {
         <div class="access-modules" id="access-modules"></div>
       </div>
     </div>`;
+  LocalizationUI.bindCountrySearch('set-country', countries);
+  LocalizationUI.bindPhoneValidation('set-phone');
   document.querySelectorAll('.access-user').forEach(button => {
     button.addEventListener('click', () => Pages.selectAccessUser(button.dataset.userId));
   });
@@ -1481,20 +1510,27 @@ Core.route('admin/settings', async () => {
       const toDataUrl = file => new Promise((resolve, reject) => { if (!file) return resolve(null); if (file.size > 900000) return reject(new Error('Image must be below 900 KB')); const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
       const logoData = await toDataUrl(fd.get('logoFile'));
       const upiQrData = await toDataUrl(fd.get('upiQrFile'));
-      await Core.patch('/admin/settings', {
+      const postal = fd.get('pincode');
+      const region = fd.get('state');
+      const result = await Core.patch('/admin/settings', {
         name: fd.get('name'), legalName: fd.get('legalName'), tagline: fd.get('tagline'),
+        countryCode: fd.get('countryCode'), currencyCode: fd.get('currencyCode'),
+        languageCode: fd.get('languageCode'), timezone: fd.get('timezone'),
         gstin: fd.get('gstin'), pan: fd.get('pan'),
-        email: fd.get('email'), phone: fd.get('phone'), website: fd.get('website'),
+        email: fd.get('email'), phone: fd.get('phone'), phoneExtension: fd.get('phoneExtension'), website: fd.get('website'),
         stateCode: fd.get('stateCode'), financialYearStart: fd.get('financialYearStart'),
         msmeNo: fd.get('msmeNo'), upiId: fd.get('upiId'), bankName: fd.get('bankName'),
         bankAccountNo: fd.get('bankAccountNo'), bankIfsc: fd.get('bankIfsc'), invoiceTerms: fd.get('invoiceTerms'),
         logoData: logoData || org.logoData || '', upiQrData: upiQrData || org.upiQrData || '',
         allowNegativeStock: fd.get('allowNegativeStock') === 'on',
-        address: { line1: fd.get('line1'), city: fd.get('city'), state: fd.get('state'), pincode: fd.get('pincode') }
+        address: { line1: fd.get('line1'), city: fd.get('city'), state: region, region, pincode: postal, postalCode: postal, country: fd.get('countryCode') }
       });
-      toast('Saved', 'Company settings updated', 'success');
+      toast('Saved', result.warning || 'Company settings updated', 'success');
       const me = await Core.get('/auth/me');
       Core.state.org = me.org;
+      Core.state.localization = me.localization;
+      LocalizationUI.applyOrgLocalization(me.localization);
+      Core.render();
     } catch (err) { toast('Save failed', err.message, 'error'); }
   });
 });

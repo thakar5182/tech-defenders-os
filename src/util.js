@@ -302,7 +302,7 @@ const APP_CATALOG = [
   ...appGroup('whatsapp', [['whatsapp/inbox','WhatsApp Workspace'],['whatsapp/web','Connection Centre'],['whatsapp/contacts','WhatsApp Contacts'],['whatsapp/reminders','Smart Reminders'],['whatsapp/templates','Message Templates'],['whatsapp/ai','AI WhatsApp Assistant'],['whatsapp/logs','Logs & Analytics'],['whatsapp/settings','Cloud API & Preferences']]),
   ...appGroup('automation', [['automation/builder','Automation Builder']]),
   ...appGroup('dataImport', [['data-package','Data Package Studio'],['data-import','Import Centre'],['client-documents','Client Documents']]),
-  ...appGroup('admin', [['admin/api-hub','API & Integration Hub'],['admin/security','Security Centre'],['admin/hosting','Hosting & Domains'],['admin/subscription','Plan & Subscription'],['admin/subscription-manager','Subscription Manager'],['admin/platform','Platform Control'],['admin/users','Users & Roles'],['admin/approvals','Approval Center'],['admin/integrations','Live Integrations'],['admin/branches','Branches'],['admin/settings','Company Settings'],['admin/sequences','Numbering Series'],['admin/audit','Audit Log']])
+  ...appGroup('admin', [['admin/api-hub','API & Integration Hub'],['admin/security','Security Centre'],['admin/hosting','Hosting & Domains'],['admin/subscription','Plan & Subscription'],['admin/subscription-manager','Subscription Manager'],['admin/platform','Platform Control'],['admin/localization','Global Localization'],['admin/users','Users & Roles'],['admin/approvals','Approval Center'],['admin/integrations','Live Integrations'],['admin/branches','Branches'],['admin/settings','Company Settings'],['admin/sequences','Numbering Series'],['admin/audit','Audit Log']])
 ];
 
 const DASHBOARD_WIDGETS = [

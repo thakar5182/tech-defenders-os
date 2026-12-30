@@ -1,0 +1,86 @@
+/* Global Localization, Country Picker, Phone Input & RTL Support */
+.loc-phone-wrap {
+  display: grid;
+  grid-template-columns: minmax(118px, 145px) 1fr 86px;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .loc-phone-wrap { grid-template-columns: 1fr; }
+}
+.loc-phone-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--muted, #5c5c58);
+}
+.loc-phone-hint.is-valid { color: #16794f; }
+.loc-phone-hint.is-invalid { color: #b42318; }
+
+.loc-country-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.loc-banner {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(154, 119, 33, 0.3);
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+.loc-banner.is-warn {
+  background: rgba(217, 119, 6, 0.1);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+.loc-review-box {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  background: rgba(17, 17, 17, 0.03);
+  margin-top: 12px;
+  font-size: 13px;
+}
+.loc-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.loc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(17, 17, 17, 0.06);
+}
+.loc-chip.is-manual {
+  background: rgba(217, 119, 6, 0.15);
+  color: #92400e;
+}
+.loc-chip.is-ref {
+  background: rgba(22, 121, 79, 0.12);
+  color: #16794f;
+}
+.loc-source-link {
+  font-size: 12px;
+  color: #0b57d0;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+/* RTL Layout Support (Arabic and future RTL languages) */
+html[dir="rtl"] body { direction: rtl; text-align: right; }
+html[dir="rtl"] .app { direction: rtl; }
+html[dir="rtl"] .rail { border-right: 0; border-left: 1px solid rgba(17, 17, 17, 0.08); }
+html[dir="rtl"] .top__right { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .global-search input { padding-right: 38px; padding-left: 48px; }
+html[dir="rtl"] .gs-ico { left: auto; right: 14px; }
+html[dir="rtl"] .gs-kbd { right: auto; left: 12px; }
+html[dir="rtl"] table th, html[dir="rtl"] table td { text-align: right; }
+html[dir="rtl"] table th.num, html[dir="rtl"] table td.num { text-align: left; }

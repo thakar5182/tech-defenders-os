@@ -201,6 +201,8 @@ const Core = {
       const me = await this.get('/auth/me');
       this.state.user = me.user;
       this.state.org = me.org;
+      this.state.localization = me.localization || null;
+      if (window.LocalizationUI && me.localization) window.LocalizationUI.applyOrgLocalization(me.localization);
       this.state.perms = me.permissions || {};
       this.state.moduleAccess = me.moduleAccess || {};
       this.state.appAccess = me.appAccess || {};
@@ -724,6 +726,7 @@ const Core = {
       { path: '#/admin/subscription', label: 'Plan & Subscription', icon: '&#128179;', mod: 'admin' },
       { path: '#/admin/subscription-manager', label: 'Subscription Manager', icon: '&#128179;', mod: 'admin', superOnly: true },
       { path: '#/admin/platform', label: 'Platform Control', icon: '&#9733;', mod: 'admin', superOnly: true },
+      { path: '#/admin/localization', label: 'Global Localization', icon: '&#127758;', mod: 'admin', superOnly: true },
       { path: '#/admin/users', label: 'Users & Roles', icon: '&#9820;', mod: 'admin' },
       { path: '#/admin/approvals', label: 'Approval Center', icon: '&#10003;', mod: 'admin' },
       { path: '#/admin/hosting', label: 'Hosting & Domains', icon: '&#127760;', mod: 'admin' },
@@ -1326,10 +1329,16 @@ const Core = {
     return String(s == null ? '' : s).replace(/[&<>"']/g, ch => MAP[ch]);
   },
 
-  money(n) {
+  t(key, fallback) {
+    return window.LocalizationUI ? window.LocalizationUI.t(key, fallback) : (fallback || key);
+  },
+
+  money(n, currencyOverride, localeOverride) {
+    if (window.LocalizationUI) return window.LocalizationUI.formatMoney(n, currencyOverride, localeOverride);
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(n) || 0);
   },
-  moneyShort(n) {
+  moneyShort(n, currencyOverride) {
+    if (window.LocalizationUI) return window.LocalizationUI.formatMoneyShort(n, currencyOverride);
     n = Number(n) || 0;
     if (Math.abs(n) >= 1e7) return '\u20B9' + (n / 1e7).toFixed(2) + ' Cr';
     if (Math.abs(n) >= 1e5) return '\u20B9' + (n / 1e5).toFixed(2) + ' L';
@@ -1337,6 +1346,7 @@ const Core = {
     return this.money(n);
   },
   fmtDate(d) {
+    if (window.LocalizationUI) return window.LocalizationUI.formatDate(d);
     if (!d) return '-';
     const dt = new Date(d);
     if (isNaN(dt)) return '-';

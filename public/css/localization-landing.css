@@ -1,0 +1,140 @@
+/* Global Multi-Country SaaS Section for Tech Defenders One Landing Page */
+.global-ready {
+  position: relative;
+}
+.global-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.global-stat {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(11, 11, 12, 0.08);
+  border-radius: 20px;
+  padding: 20px 22px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(11, 11, 12, 0.04);
+}
+.global-stat strong {
+  display: block;
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0b0b0c;
+  margin-bottom: 6px;
+}
+.global-stat span {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1f1f22;
+}
+.global-stat small {
+  display: block;
+  font-size: 12px;
+  color: #626268;
+  margin-top: 3px;
+}
+
+.global-capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 34px;
+}
+.global-cap-card {
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(11, 11, 12, 0.08);
+  border-radius: 20px;
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.global-cap-card h3 {
+  font-size: 16.5px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: #0b0b0c;
+  letter-spacing: -0.015em;
+}
+.global-cap-card p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #4f4f55;
+  margin: 0;
+}
+
+.global-shot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.global-shot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.global-shot-link {
+  display: block;
+  cursor: zoom-in;
+  text-decoration: none;
+}
+.global-shot-link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+  transition: transform 0.35s ease;
+}
+.global-shot-link:hover img {
+  transform: scale(1.02);
+}
+.global-shot-meta {
+  padding: 0 4px;
+}
+.global-shot-meta h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b0b0c;
+  margin: 0 0 4px;
+}
+.global-shot-meta p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #55555b;
+  margin: 0;
+}
+
+.global-jurisdictions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.global-jur-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(11, 11, 12, 0.09);
+  color: #161618;
+}
+
+@media (max-width: 1024px) {
+  .global-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .global-capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .global-shot-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .global-stats { grid-template-columns: 1fr; }
+  .global-capabilities { grid-template-columns: 1fr; }
+}

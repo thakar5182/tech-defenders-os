@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/css/landing-redesign.css">
   <link rel="stylesheet" href="/css/landing-glass.css">
   <link rel="stylesheet" href="/css/liquid-glass.css">
+  <link rel="stylesheet" href="/css/localization-landing.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="landing">
@@ -782,6 +783,99 @@
       </div>
     </section>
 
+    <!-- ================= GLOBAL LOCALIZATION ================= -->
+    <section class="section global-ready" id="global">
+      <div class="container">
+        <div class="section-head split" data-reveal>
+          <div>
+            <div class="eyebrow"><span class="eyebrow-num">NEW</span> Global SaaS Localization</div>
+            <h2>Built in India.<br>Ready for <em class="serif">the World.</em></h2>
+          </div>
+          <p class="section-aside">Create and operate organisations in any ISO 3166-1 country. Selecting a country automatically configures currency precision, calling codes, time zones, address layouts, languages (including Arabic RTL) and reference tax settings — without touching historical invoices.</p>
+        </div>
+
+        <div class="global-stats" data-reveal>
+          <div class="global-stat"><strong>250</strong><span>ISO 3166-1 Countries</span><small>Searchable flags, calling codes &amp; 418 IANA time zones</small></div>
+          <div class="global-stat"><strong>162</strong><span>ISO 4217 Currencies</span><small>0, 2 &amp; 3-decimal minor-unit math via Intl</small></div>
+          <div class="global-stat"><strong>245</strong><span>Phone Regions</span><small>libphonenumber-js validation &amp; E.164 storage</small></div>
+          <div class="global-stat"><strong>10</strong><span>Languages incl. RTL</span><small>English, Hindi, Gujarati, Arabic RTL &amp; more</small></div>
+        </div>
+
+        <div class="global-capabilities" data-reveal>
+          <article class="global-cap-card">
+            <h3>Dynamic Country Onboarding</h3>
+            <p>Super Admin selects a country once and the platform auto-loads subdivisions, postal code rules, default currency, language, IANA time zone and business ID fields for review before activation.</p>
+          </article>
+          <article class="global-cap-card">
+            <h3>Precision Multi-Currency Engine</h3>
+            <p>Eliminates float drift using integer minor units (e.g. JPY 0 decimals, USD/INR 2 decimals, KWD 3 decimals) and preserves immutable exchange-rate snapshots for historical accuracy.</p>
+          </article>
+          <article class="global-cap-card">
+            <h3>Honest Tax &amp; Compliance Modules</h3>
+            <p>Includes reference modules with official government source links for India, USA, UK, UAE, Canada, Australia, Germany and Japan — and honestly flags unconfigured jurisdictions for manual review.</p>
+          </article>
+        </div>
+
+        <div class="global-shot-grid" data-reveal>
+          <article class="global-shot-card">
+            <div class="browser-frame">
+              <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">admin / global-localization</span><span class="browser-tag">Real screenshot</span></div>
+              <a class="global-shot-link" href="/assets/showcase/global-localization.jpg" target="_blank" rel="noopener">
+                <img src="/assets/showcase/global-localization.jpg" width="1440" height="900" alt="Tech Defenders One Global Localization & Compliance Console" loading="lazy" decoding="async">
+              </a>
+            </div>
+            <div class="global-shot-meta">
+              <h3>Global Localization &amp; Compliance</h3>
+              <p>Platform-wide defaults for countries, currencies, languages, official tax sources, integration limits and audit history.</p>
+            </div>
+          </article>
+
+          <article class="global-shot-card">
+            <div class="browser-frame">
+              <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">admin / create-organization</span><span class="browser-tag">Japan (JP) demo</span></div>
+              <a class="global-shot-link" href="/assets/showcase/global-create-org.jpg" target="_blank" rel="noopener">
+                <img src="/assets/showcase/global-create-org.jpg" width="1440" height="900" alt="Create Global Organization modal configured for Japan with JPY, +81 and NTA Consumption Tax" loading="lazy" decoding="async">
+              </a>
+            </div>
+            <div class="global-shot-meta">
+              <h3>Country-Driven Organization Wizard</h3>
+              <p>Switching to Japan automatically loads 47 prefectures, JPY (0 decimals), +81 E.164 phone, Asia/Tokyo and NTA source links.</p>
+            </div>
+          </article>
+
+          <article class="global-shot-card">
+            <div class="browser-frame">
+              <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="browser-url">admin / company-settings</span><span class="browser-tag">Real screenshot</span></div>
+              <a class="global-shot-link" href="/assets/showcase/global-company-settings.jpg" target="_blank" rel="noopener">
+                <img src="/assets/showcase/global-company-settings.jpg" width="1440" height="900" alt="Company Settings with global country picker, currency selector, language selector and E.164 phone input" loading="lazy" decoding="async">
+              </a>
+            </div>
+            <div class="global-shot-meta">
+              <h3>Localized Company Settings</h3>
+              <p>Manage country, currency, language, time zone and international phones while preserving full Indian GST/PAN/IFSC/UPI support.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="global-jurisdictions" data-reveal aria-label="Pre-configured reference tax modules">
+          <span class="global-jur-pill">🇮🇳 India · GST (INR, +91)</span>
+          <span class="global-jur-pill">🇺🇸 USA · Sales Tax (USD, +1)</span>
+          <span class="global-jur-pill">🇬🇧 UK · VAT (GBP, +44)</span>
+          <span class="global-jur-pill">🇦🇪 UAE · VAT (AED, +971)</span>
+          <span class="global-jur-pill">🇨🇦 Canada · GST/HST (CAD, +1)</span>
+          <span class="global-jur-pill">🇦🇺 Australia · GST (AUD, +61)</span>
+          <span class="global-jur-pill">🇩🇪 Germany · USt/VAT (EUR, +49)</span>
+          <span class="global-jur-pill">🇯🇵 Japan · Consumption Tax (JPY, +81)</span>
+          <span class="global-jur-pill">🌍 +242 Jurisdictions (Manual Mode)</span>
+        </div>
+
+        <div class="integration-note" data-reveal style="margin-top:20px">
+          <span class="note-icon"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg></span>
+          <p><strong>Honest compliance &amp; provider boundaries.</strong> Tech Defenders One does not claim government certification or display fake verification badges. Country-restricted adapters (such as India-only SMS/GST) are explicitly labelled when unavailable for other regions, and historical invoices never change when organisation localization settings are updated.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= SECURITY ================= -->
     <section class="section security" id="security">
       <div class="container">
@@ -958,6 +1052,7 @@
           <li><a href="#features">Features</a></li>
           <li><a href="#gallery">Product gallery</a></li>
           <li><a href="#integrations">Integrations</a></li>
+          <li><a href="#global">Global readiness</a></li>
           <li><a href="#security">Security</a></li>
           <li><a href="#automation">Automation</a></li>
           <li><a href="#faq">FAQ</a></li>

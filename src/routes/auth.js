@@ -256,9 +256,11 @@ router.get('/session', (req, res) => {
 
 router.get('/me', requireAuth, (req, res) => {
   const { permsForRole, effectiveAppAccess, effectiveDashboardWidgets } = require('../util');
+  const loc = require('../localization');
   res.json({
     user: req.user,
     org: req.org,
+    localization: loc.resolveOrgLocalization(req.org),
     permissions: permsForRole(req.user.role),
     moduleAccess: effectiveAccess(req.user),
     appAccess: effectiveAppAccess(req.user),

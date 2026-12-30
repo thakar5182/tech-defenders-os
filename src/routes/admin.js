@@ -16,6 +16,7 @@ const {
   audit, notify, MODULES, APP_CATALOG, DASHBOARD_WIDGETS, effectiveAccess,
   effectiveAppAccess, effectiveDashboardWidgets, stockBalance, r2, can
 } = require('../util');
+const loc = require('../localization');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -164,6 +165,136 @@ router.get('/organizations', requireSuperAdmin, (req, res) => {
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   res.json({ organizations, activeOrgId: req.org.id });
+});
+
+/* Super Admin: Create a new country-configured organization */
+router.post('/organizations', requireSuperAdmin, (req, res) => {
+  const b = req.body || {};
+  const name = clean(b.name, 160);
+  const countryCode = String(b.countryCode || '').trim().toUpperCase();
+  if (!name) return res.status(400).json({ error: 'Organization name is required' });
+  const country = loc.getCountry(countryCode);
+  if (!country) return res.status(400).json({ error: 'Valid ISO 3166-1 country code is required' });
+
+  const currencyCode = String(b.currencyCode || country.defaultCurrency).trim().toUpperCase();
+  if (!loc.isValidCurrency(currencyCode)) return res.status(400).json({ error: 'Valid ISO 4217 currency code is required' });
+
+  const lang = loc.getLanguage(b.languageCode || country.defaultLanguage);
+  const comp = loc.getComplianceModule(country.code);
+  const timezone = clean(b.timezone || country.defaultTimezone, 80);
+
+  let phoneNormalized = '';
+  let phoneMeta = null;
+  if (b.phone) {
+    const pv = loc.parseAndValidatePhone(b.phone, country.code, b.phoneExtension);
+    if (!pv.valid) return res.status(400).json({ error: pv.error });
+    phoneNormalized = pv.e164;
+    phoneMeta = pv;
+  }
+
+  const postalCode = clean(b.postalCode || b.address?.postalCode || b.address?.pincode || '', 30);
+  if (postalCode && country.address.postalPattern) {
+    const postalCheck = loc.validatePostalCode(country.code, postalCode);
+    if (!postalCheck.valid) return res.status(400).json({ error: postalCheck.reason });
+  }
+
+  const fyStartMonth = Number(b.fiscalYearStartMonth || country.address.fiscalYearStartMonth || 1);
+  const fyYear = new Date().getMonth() + 1 >= fyStartMonth ? new Date().getFullYear() : new Date().getFullYear() - 1;
+  const financialYearStart = /^\d{4}-\d{2}-\d{2}$/.test(String(b.financialYearStart || ''))
+    ? String(b.financialYearStart)
+    : `${fyYear}-${String(fyStartMonth).padStart(2, '0')}-01`;
+
+  const regStatus = clean(b.taxRegistrationStatus || 'not_registered', 40);
+  const org = store.insert('organizations', {
+    name,
+    legalName: clean(b.legalName || name, 180),
+    businessType: clean(b.businessType || 'company', 80),
+    registrationType: clean(b.registrationType || '', 80),
+    registrationNumber: clean(b.registrationNumber || '', 80),
+    countryCode: country.code,
+    countryName: country.name,
+    currency: currencyCode,
+    currencyCode,
+    languageCode: lang.code,
+    timezone,
+    dateFormat: clean(b.dateFormat || country.address.dateFormat, 24),
+    numberFormat: clean(b.numberFormat || country.address.numberLocale, 24),
+    taxJurisdiction: comp.jurisdiction,
+    email: clean(b.email || '', 180).toLowerCase(),
+    phone: phoneNormalized,
+    phoneMeta,
+    address: {
+      line1: clean(b.addressLine1 || b.address?.line1 || '', 200),
+      line2: clean(b.addressLine2 || b.address?.line2 || '', 200),
+      city: clean(b.city || b.address?.city || '', 100),
+      state: clean(b.region || b.state || b.address?.state || '', 100),
+      region: clean(b.region || b.state || b.address?.region || '', 100),
+      postalCode,
+      pincode: postalCode,
+      country: country.code
+    },
+    stateCode: clean(b.stateCode || b.regionCode || '', 16),
+    gstin: country.code === 'IN' ? clean(b.taxIds?.gstin || b.gstin || '', 20).toUpperCase() : '',
+    pan: country.code === 'IN' ? clean(b.taxIds?.pan || b.pan || '', 16).toUpperCase() : '',
+    taxIds: (b.taxIds && typeof b.taxIds === 'object' && !Array.isArray(b.taxIds)) ? b.taxIds : {},
+    addressConfiguration: country.address,
+    phoneConfiguration: { defaultCountry: country.code, callingCode: country.callingCode },
+    fiscalYearConfiguration: { startMonth: fyStartMonth },
+    complianceConfiguration: {
+      registrationStatus: regStatus,
+      taxExempt: b.taxExempt === true || regStatus === 'exempt',
+      taxSystem: comp.taxSystem,
+      taxLabel: comp.taxLabel,
+      verificationStatus: comp.verificationStatus,
+      sourceUrl: comp.sourceUrl,
+      lastVerifiedDate: comp.lastVerifiedDate,
+      reviewedBySuperAdmin: b.reviewedAndApproved === true,
+      reviewedAt: b.reviewedAndApproved === true ? new Date().toISOString() : null
+    },
+    financialYearStart,
+    taxMode: 'exclusive',
+    allowNegativeStock: false
+  });
+
+  // Seed default numbering series for the new organization
+  for (const type of [
+    'quotation', 'salesOrder', 'invoice', 'receipt', 'creditNote',
+    'requisition', 'rfq', 'purchaseOrder', 'grn', 'jobOrder',
+    'ticket', 'amc', 'journal', 'expense', 'proforma', 'deliveryChallan',
+    'debitNote', 'purchaseInvoice', 'purchaseReturn', 'supplierPayment',
+    'reservation', 'approval', 'bankTransaction'
+  ]) {
+    store.insert('sequences', { orgId: org.id, type, nextNumber: 1 });
+  }
+
+  // Seed country-aware chart of accounts (localized tax account label)
+  const inputTaxLabel = country.code === 'IN' ? 'GST Input Credit' : `${comp.taxLabel} Input / Receivable`;
+  const outputTaxLabel = country.code === 'IN' ? 'GST Output Payable' : `${comp.taxLabel} Output Payable`;
+  const coa = [
+    ['1000', 'Cash in Hand', 'asset'], ['1010', 'Bank Account', 'asset'],
+    ['1100', 'Accounts Receivable', 'asset'], ['1200', 'Inventory', 'asset'],
+    ['1300', inputTaxLabel, 'asset'],
+    ['2000', 'Accounts Payable', 'liability'], ['2100', outputTaxLabel, 'liability'],
+    ['3000', 'Owner Capital', 'equity'], ['3100', 'Retained Earnings', 'equity'],
+    ['4000', 'Sales Revenue', 'income'], ['4100', 'Service Revenue', 'income'],
+    ['4200', 'AMC Revenue', 'income'],
+    ['5000', 'Cost of Goods Sold', 'expense'], ['5100', 'Salaries', 'expense'],
+    ['5200', 'Rent', 'expense'], ['5300', 'Utilities', 'expense'],
+    ['5400', 'Marketing', 'expense'], ['5500', 'Travel', 'expense'],
+    ['5600', 'Office Supplies', 'expense'], ['5700', 'Purchases', 'expense']
+  ];
+  for (const [code, label, type] of coa) store.insert('accounts', { orgId: org.id, code, name: label, type });
+
+  store.insert('countryConfigHistory', {
+    orgId: org.id,
+    scope: 'organization',
+    actorUserId: req.user.id,
+    actorEmail: req.user.email,
+    summary: `Created organization "${org.name}" configured for ${country.name} (${country.code}) / ${currencyCode}`,
+    changes: { countryCode: country.code, currencyCode, languageCode: lang.code, timezone, taxSystem: comp.taxSystem }
+  });
+  audit(org.id, req.user.id, 'create', 'organization', org.id, { name: org.name, countryCode: country.code, currencyCode });
+  res.status(201).json({ org, localization: loc.resolveOrgLocalization(org) });
 });
 
 router.post('/switch-organization', requireSuperAdmin, (req, res) => {
@@ -523,14 +654,64 @@ router.patch('/sequences/:id', requirePerm('admin', 'edit'), (req, res) => {
 
 /* ================= COMPANY SETTINGS ================= */
 router.patch('/settings', requirePerm('admin', 'edit'), (req, res) => {
-  const allowed = ['name', 'legalName', 'tagline', 'gstin', 'pan', 'email', 'phone', 'website', 'stateCode', 'financialYearStart', 'timezone', 'taxMode', 'allowNegativeStock', 'msmeNo', 'bankName', 'bankAccountNo', 'bankIfsc', 'upiId', 'invoiceTerms', 'logoData', 'upiQrData'];
+  const allowed = [
+    'name', 'legalName', 'tagline', 'gstin', 'pan', 'email', 'phone', 'website', 'stateCode',
+    'financialYearStart', 'timezone', 'taxMode', 'allowNegativeStock', 'msmeNo',
+    'bankName', 'bankAccountNo', 'bankIfsc', 'upiId', 'invoiceTerms', 'logoData', 'upiQrData',
+    'countryCode', 'currencyCode', 'languageCode', 'dateFormat', 'numberFormat',
+    'businessType', 'registrationType', 'registrationNumber', 'taxIds',
+    'taxJurisdiction', 'addressConfiguration', 'phoneConfiguration',
+    'fiscalYearConfiguration', 'complianceConfiguration'
+  ];
   const org = store.byId('organizations', req.org.id);
   const patch = {};
   for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
-  if ('address' in req.body && typeof req.body.address === 'object') patch.address = Object.assign({}, org.address, req.body.address);
+
+  if (patch.countryCode) {
+    const c = loc.getCountry(patch.countryCode);
+    if (!c) return res.status(400).json({ error: 'Invalid ISO 3166-1 country code' });
+    patch.countryCode = c.code;
+    patch.countryName = c.name;
+    patch.addressConfiguration = patch.addressConfiguration || c.address;
+    patch.phoneConfiguration = patch.phoneConfiguration || { defaultCountry: c.code, callingCode: c.callingCode };
+  }
+  if (patch.currencyCode) {
+    const cur = String(patch.currencyCode).toUpperCase();
+    if (!loc.isValidCurrency(cur)) return res.status(400).json({ error: 'Invalid ISO 4217 currency code' });
+    patch.currencyCode = cur;
+    patch.currency = cur;
+  }
+  if (patch.phone) {
+    const pv = loc.parseAndValidatePhone(patch.phone, patch.countryCode || org.countryCode || 'IN', req.body.phoneExtension);
+    if (pv.valid) { patch.phone = pv.e164; patch.phoneMeta = pv; }
+  }
+  if ('address' in req.body && typeof req.body.address === 'object') {
+    patch.address = Object.assign({}, org.address, req.body.address);
+  }
+
+  // Historical records (invoices, quotations, journals) are NEVER mutated when org country/currency changes.
+  const countryChanged = patch.countryCode && patch.countryCode !== org.countryCode;
+  const currencyChanged = patch.currencyCode && patch.currencyCode !== (org.currencyCode || org.currency);
   const updated = store.update('organizations', org.id, patch);
+
+  if (countryChanged || currencyChanged) {
+    store.insert('countryConfigHistory', {
+      orgId: org.id,
+      scope: 'organization',
+      actorUserId: req.user.id,
+      actorEmail: req.user.email,
+      summary: `Updated organization localization (${org.countryCode || 'unset'}/${org.currencyCode || org.currency || 'unset'} -> ${updated.countryCode}/${updated.currencyCode}). Historical transactions unchanged.`,
+      changes: { fromCountry: org.countryCode || null, toCountry: updated.countryCode, fromCurrency: org.currencyCode || org.currency || null, toCurrency: updated.currencyCode }
+    });
+  }
   audit(req.org.id, req.user.id, 'update', 'settings', org.id, patch);
-  res.json({ org: updated });
+  res.json({
+    org: updated,
+    localization: loc.resolveOrgLocalization(updated),
+    warning: (countryChanged || currencyChanged)
+      ? 'Historical invoices, tax records, and transaction currencies were preserved unchanged.'
+      : null
+  });
 });
 
 /* ================= EMPLOYEES (HR) ================= */
