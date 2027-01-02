@@ -707,12 +707,8 @@ const Core = {
       { path: '#/whatsapp/settings', label: 'Setup & Preferences', icon: '&#9881;', mod: 'whatsapp' }
     ]},
     { group: 'Automations', items: [
-      { path: '#/automation/dashboard', label: 'Overview', icon: '&#9889;', mod: 'automation' },
-      { path: '#/automation/marketplace', label: 'Marketplace', icon: '&#128218;', mod: 'automation' },
-      { path: '#/automation/ai-builder', label: 'AI Builder', icon: '&#10024;', mod: 'automation' },
       { path: '#/automation/builder', label: 'Workflow Editor', icon: '&#128279;', mod: 'automation' },
-      { path: '#/automation/executions', label: 'Execution Logs', icon: '&#9201;', mod: 'automation' },
-      { path: '#/automation/settings', label: 'Approvals & Webhooks', icon: '&#9881;', mod: 'automation' }
+      { path: '#/automation/executions', label: 'Execution Logs', icon: '&#9201;', mod: 'automation' }
     ]},
     { group: 'Data Import', items: [
       { path: '#/data-package', label: 'Data Package Studio', icon: '&#10024;', mod: 'dataImport' },
@@ -1649,14 +1645,19 @@ const Core = {
       document.removeEventListener('keydown', keyHandler);
       const idx = this._drawerStack.indexOf(entry);
       if (idx >= 0) this._drawerStack.splice(idx, 1);
+      let finished = false;
       const finish = () => {
+        if (finished) return;
+        finished = true;
         backdrop.remove();
         drawer.remove();
         if (!this._drawerStack.length) document.body.classList.remove('drawer-open');
         if (previousFocus?.focus) try { previousFocus.focus(); } catch (_) {}
       };
-      if (window.MercioMotion) window.MercioMotion.animateDrawerClose(backdrop, drawer, finish);
-      else finish();
+      if (window.MercioMotion) {
+        window.MercioMotion.animateDrawerClose(backdrop, drawer, finish);
+        setTimeout(finish, 700);
+      } else finish();
     };
 
     const requestClose = async () => {
@@ -1816,7 +1817,11 @@ const Core = {
             const recordId = opts.attachments.recordId || extractId(result);
             if (recordId && stagedCount) {
               btn.textContent = 'Uploading attachments…';
-              await window.Core.Attachments.flushStaged(section, recordId);
+              try {
+                await window.Core.Attachments.flushStaged(section, recordId);
+              } catch (attachErr) {
+                toast('Attachments not uploaded', 'The record was saved, but attachments could not be uploaded: ' + attachErr.message, 'warning');
+              }
             } else if (stagedCount) {
               toast('Attachments not linked', 'The record was saved, but no record ID was returned, so staged files were not uploaded. Attach them from the record view.', 'warning');
             }

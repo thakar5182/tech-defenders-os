@@ -269,6 +269,22 @@ Core.route('automation/builder', async () => {
   Pages._automations=data.automations;
 });
 
+Core.route('automation/executions', async () => {
+  const data = await Core.get('/ops/automations');
+  const executions = data.executions || [];
+  const failed = executions.filter(item => item.status === 'failed').length;
+  const completed = executions.filter(item => item.status === 'completed').length;
+  document.getElementById('content').innerHTML = `${Core.pageHead('Execution Logs', 'Every automation run, retry and failure — visible for support and audit', '<a class="btn btn-gold" href="#/automation/builder">Workflow Editor</a>')}
+    <div class="kpi-grid">${Core.kpi('Total executions', executions.length)}${Core.kpi('Completed', completed, 'finished successfully', 'k-success')}${Core.kpi('Failed', failed, 'needs attention', failed ? 'k-danger' : '')}${Core.kpi('Active workflows', (data.automations || []).filter(item => item.enabled).length)}</div>
+    ${Core.table([
+      { label: 'Time', render: item => Core.fmtDate(item.createdAt) },
+      { label: 'Trigger', render: item => Core.esc(String(item.trigger || '').replace(/_/g, ' ')) },
+      { label: 'Status', render: item => Core.badge(item.status) },
+      { label: 'Attempts', key: 'attempts' },
+      { label: 'Error', render: item => Core.esc(item.error || '-') }
+    ], executions, { emptyTitle: 'No automation executions yet', emptyText: 'Runs will appear here once a workflow triggers or is tested from the Workflow Editor.' })}`;
+});
+
 Pages.newAutomation = () => {
   const meta=Pages._automationMeta; const modal=Core.openModal({title:'New automation',wide:true,body:`<form id="automation-form" class="automation-form"><label class="field"><span>Name *</span><input name="name" required placeholder="Overdue invoice reminder"></label><label class="field"><span>Description</span><input name="description"></label><div class="rule-block when"><span>WHEN</span><label class="field"><span>Trigger</span><select name="trigger">${meta.triggers.map(value=>`<option value="${value}">${value.replace(/_/g,' ')}</option>`).join('')}</select></label></div><div class="rule-block if"><span>IF (optional)</span><div class="grid-3"><label class="field"><span>Field</span><input name="conditionField" placeholder="balanceDue"></label><label class="field"><span>Operator</span><select name="operator">${meta.operators.map(value=>`<option value="${value}">${value}</option>`).join('')}</select></label><label class="field"><span>Value</span><input name="conditionValue"></label></div></div><div class="rule-block then"><span>THEN</span><label class="field"><span>Action</span><select name="actionType">${meta.actions.map(value=>`<option value="${value}">${value.replace(/_/g,' ')}</option>`).join('')}</select></label><div class="grid-2"><label class="field"><span>Title / email subject</span><input name="actionTitle"></label><label class="field"><span>Delay in minutes</span><input type="number" min="0" name="delayMinutes" value="0"></label><label class="field" style="grid-column:1/-1"><span>Message</span><textarea name="message" rows="4"></textarea></label><label class="field"><span>WhatsApp template (official API action)</span><input name="templateName"></label><label class="field"><span>Task due in days</span><input type="number" name="dueInDays" value="1"></label></div></div></form>`,footer:'<button class="btn btn-outline" data-cancel>Cancel</button><button class="btn btn-gold" type="submit" form="automation-form">Create Automation</button>'}); modal.el.querySelector('[data-cancel]').onclick=modal.close;modal.el.querySelector('#automation-form').onsubmit=async event=>{event.preventDefault();const fd=new FormData(event.target),field=fd.get('conditionField').trim(),actionType=fd.get('actionType'),action={type:actionType,title:fd.get('actionTitle'),subject:fd.get('actionTitle'),message:fd.get('message'),templateName:fd.get('templateName'),dueInDays:Number(fd.get('dueInDays'))||1};try{await Core.post('/ops/automations',{name:fd.get('name'),description:fd.get('description'),trigger:fd.get('trigger'),conditions:field?[{field,operator:fd.get('operator'),value:fd.get('conditionValue')}]:[],actions:[action],delayMinutes:Number(fd.get('delayMinutes'))||0,enabled:true});modal.close();toast('Automation created','The workflow is enabled and auditable','success');Core.render();}catch(error){toast('Automation not created',error.message,'error');}};
 };
